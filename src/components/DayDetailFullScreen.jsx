@@ -45,7 +45,7 @@ export default function DayDetailFullScreen({
   };
   const date = isoDate ? new Date(`${isoDate}T12:00:00`) : null;
   const validDate = date && !Number.isNaN(date.getTime());
-  const weekday = validDate ? date.toLocaleDateString('es-ES', { weekday: 'long' }) : '';
+  const weekday = validDate ? date.toLocaleDateString('es-ES', { weekday: 'short' }) : '';
   // Los ciclos archivados y las fechas de otro año necesitan contexto explícito.
   const includeYear = validDate && (showYear || date.getFullYear() !== new Date().getFullYear());
   const dateTitle = validDate ? `${date.getDate()} ${date.toLocaleDateString('es-ES', { month: 'long' })}${includeYear ? ` ${date.getFullYear()}` : ''}` : formattedDate || isoDate;
@@ -115,20 +115,22 @@ export default function DayDetailFullScreen({
       <div className={inline
         ? 'mx-auto w-full max-w-2xl'
         : 'mx-auto min-h-full w-full max-w-2xl px-3 pb-[max(28px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] sm:px-5'}>
-        {!inline && <header className="mb-3 flex items-center gap-3">
-          <button type="button" onClick={onClose} aria-label="Volver al detalle compacto" className="flex h-11 w-11 items-center justify-center text-rose-600"><ArrowLeft aria-hidden="true" /></button>
-          <h1 className="text-sm font-semibold text-subtitulo">Detalle del día</h1>
+        {!inline && <header className="mb-2 grid grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2">
+          <button type="button" onClick={onClose} aria-label="Volver al detalle compacto" className="flex h-11 w-11 items-center justify-center rounded-full text-rose-600 focus-visible:ring-2 focus-visible:ring-rose-300"><ArrowLeft aria-hidden="true" /></button>
+          <h1 className="text-center text-sm font-semibold text-subtitulo">Detalle del día</h1>
+          <button type="button" onClick={onEditAll} disabled={isProcessing} aria-label={hasPersistedRecord ? 'Editar registro en el formulario completo' : 'Añadir registro'} className="flex h-11 w-11 items-center justify-center rounded-full text-rose-600 focus-visible:ring-2 focus-visible:ring-rose-300 disabled:opacity-50">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-50">{hasPersistedRecord ? <Edit2 className="h-5 w-5" aria-hidden="true" /> : <Plus className="h-5 w-5" aria-hidden="true" />}</span>
+          </button>
         </header>}
         <div className="grid gap-2.5 touch-pan-y touch-pinch-zoom" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { gesture.current = null; }} onPointerLeave={() => { gesture.current = null; }}>
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-3">
+          <section className="rounded-2xl border border-slate-200/80 bg-white px-3 py-2">
           <nav className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-1" aria-label="Navegación entre días">
             <button type="button" onClick={onPrevious} disabled={!canPrevious}
               aria-label="Día anterior" className="flex h-11 w-11 items-center justify-center rounded-xl text-rose-600 disabled:opacity-25 focus-visible:ring-2 focus-visible:ring-rose-300"
             ><ChevronLeft aria-hidden="true" /></button>
             <div className="min-w-0 text-center">
-              <p className="text-[11px] capitalize text-slate-500">{weekday}</p>
-              <p aria-live="polite" className="text-[20px] font-semibold leading-tight text-subtitulo">{dateTitle}</p>
-              <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5 text-xs text-slate-500">
+              <p aria-live="polite" className="text-[18px] font-semibold leading-tight text-subtitulo"><span className="capitalize">{weekday}</span>{weekday ? ' ' : ''}{dateTitle}</p>
+              <div className="mt-0.5 flex flex-wrap items-center justify-center gap-1.5 text-xs text-slate-500">
                 {cycleDay != null && <span>Día {cycleDay} del ciclo</span>}
                 {peakIndicatorLabel && <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-600">{peakIndicatorLabel}</span>}
               </div>
@@ -137,18 +139,17 @@ export default function DayDetailFullScreen({
               aria-label="Día siguiente" className="flex h-11 w-11 items-center justify-center rounded-xl text-rose-600 disabled:opacity-25 focus-visible:ring-2 focus-visible:ring-rose-300"
             ><ChevronRight aria-hidden="true" /></button>
           </nav>
-          <div className="mt-2.5 grid grid-cols-3 gap-1.5 border-t border-rose-100 pt-2 text-[11px] text-slate-500">
-            <button type="button" onClick={onSymbol} aria-label={`Editar símbolo: ${symbolLabel}`} title={symbolLabel} className="flex min-h-[55px] flex-col items-center justify-center gap-1">
-              <span className={cn('flex h-[34px] w-[34px] items-center justify-center rounded-full border', symbolClasses, symbolPatternClass)}>{symbolUiState === 'no-record' && <Plus className="h-4 w-4" aria-hidden="true" />}</span>Símbolo
+          <div className={cn('mt-1 grid gap-1 border-t border-rose-100 pt-1 text-[11px] text-slate-500', showRelations ? 'grid-cols-3' : 'grid-cols-2')}>
+            <button type="button" onClick={onSymbol} aria-label={`Editar símbolo: ${symbolLabel}`} title={symbolLabel} className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg focus-visible:ring-2 focus-visible:ring-rose-300">
+              <span className={cn('flex h-8 w-8 items-center justify-center rounded-full border', symbolClasses, symbolPatternClass)}>{symbolUiState === 'no-record' && <Plus className="h-4 w-4" aria-hidden="true" />}</span>Símbolo
             </button>
-            <div className="flex flex-col items-center justify-center gap-1">
-              <PeakModeButton mode={peakMode} size="sm" label="" className="h-11 w-11 gap-0 shadow-none motion-reduce:transition-none motion-reduce:transform-none" onClick={onPeak} aria-pressed={isPeakDay} aria-label={peakAriaLabel} disabled={peakBusy} />
+            <div className="flex min-h-11 flex-col items-center justify-center gap-0.5">
+              <PeakModeButton mode={peakMode} size="sm" label="" className="relative !h-8 !w-8 gap-0 !shadow-none after:absolute after:-inset-1.5 after:rounded-full motion-reduce:transition-none motion-reduce:transform-none" onClick={onPeak} aria-pressed={isPeakDay} aria-label={peakAriaLabel} disabled={peakBusy} />
               <span>Pico</span>
             </div>
-            <button type="button" onClick={onEditAll} disabled={isProcessing} aria-label={hasPersistedRecord ? 'Editar registro en el formulario completo' : 'Añadir registro'} className="flex min-h-[55px] flex-col items-center justify-center gap-1">
-              <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-rose-50 text-rose-600">{hasPersistedRecord ? <Edit2 className="h-[19px] w-[19px]" aria-hidden="true" /> : <Plus className="h-[19px] w-[19px]" aria-hidden="true" />}</span>
-              {hasPersistedRecord ? 'Editar' : 'Añadir'}
-            </button>
+            {showRelations && <button type="button" onClick={onRelations} disabled={isProcessing} aria-pressed={Boolean(hasRelations)} aria-label={hasRelations ? 'Hubo relaciones' : 'Sin relaciones'} className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg focus-visible:ring-2 focus-visible:ring-rose-300 disabled:opacity-50">
+              <span className={cn('flex h-8 w-8 items-center justify-center rounded-full border', hasRelations ? 'border-rose-200 bg-rose-50 text-rose-600' : 'border-slate-200 bg-white text-slate-400')}><Heart className={cn('h-5 w-5', hasRelations && 'fill-current')} aria-hidden="true" /></span>Relaciones
+            </button>}
           </div>
           </section>
 
@@ -185,13 +186,13 @@ export default function DayDetailFullScreen({
             </h2>
             <div className="grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] gap-3">
               <button type="button" className="min-w-0 text-left focus-visible:ring-2 focus-visible:ring-sky-300" onClick={onSensation} aria-label="Editar sensación">
-                <span className="mb-1 block text-xs font-semibold text-[#337E99]">Sensación</span>
-                <span className={cn('block whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-relaxed', !sensation && 'text-slate-400')}>{sensation || '—'}</span>
+                <span className="mb-1 block text-sm font-semibold text-[#337E99]">Sensación</span>
+                <span className={cn('block whitespace-pre-wrap [overflow-wrap:anywhere] text-[17px] leading-relaxed', !sensation && 'text-slate-400')}>{sensation || '—'}</span>
               </button>
               <span className="bg-slate-200" aria-hidden="true" />
               <button type="button" className="min-w-0 text-left focus-visible:ring-2 focus-visible:ring-emerald-300" onClick={onAppearance} aria-label="Editar apariencia">
-                <span className="mb-1 block text-xs font-semibold text-[#398469]">Apariencia</span>
-                <span className={cn('block whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-relaxed', !appearance && 'text-slate-400')}>{appearance || '—'}</span>
+                <span className="mb-1 block text-sm font-semibold text-[#398469]">Apariencia</span>
+                <span className={cn('block whitespace-pre-wrap [overflow-wrap:anywhere] text-[17px] leading-relaxed', !appearance && 'text-slate-400')}>{appearance || '—'}</span>
               </button>
             </div>
           </section>
@@ -200,19 +201,16 @@ export default function DayDetailFullScreen({
             <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#9163A8]">
               <FileText className="h-[18px] w-[18px]" aria-hidden="true" />Observaciones
             </h2>
-            <button type="button" onClick={onObservations} aria-label="Editar observaciones" className="w-full min-h-10 whitespace-pre-wrap [overflow-wrap:anywhere] text-left text-sm leading-relaxed focus-visible:ring-2 focus-visible:ring-violet-300">
+            <button type="button" onClick={onObservations} aria-label="Editar observaciones" className="w-full min-h-10 whitespace-pre-wrap [overflow-wrap:anywhere] text-left text-base leading-relaxed focus-visible:ring-2 focus-visible:ring-violet-300">
               <span className={cn(!observations && 'text-slate-400')}>{observations || '—'}</span>
             </button>
           </section>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
-            {showRelations && <button type="button" onClick={onRelations} disabled={isProcessing} aria-label={hasRelations ? 'Hubo relaciones' : 'Sin relaciones'}
-              className={cn('flex min-h-11 items-center justify-center gap-2', hasRelations ? 'bg-rose-50 text-rose-600' : 'text-slate-400')}
-            ><Heart className={cn('h-5 w-5', hasRelations && 'fill-current')} aria-hidden="true" />{hasRelations ? 'Hubo relaciones' : 'Sin relaciones'}</button>}
-            {hasPersistedRecord && <button type="button" onClick={onDelete} disabled={isProcessing} aria-label="Eliminar registro"
-              className="ml-auto flex min-h-11 items-center justify-center gap-2 text-slate-500"
-            >{isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}Eliminar registro</button>}
-          </div>
+          {hasPersistedRecord && <div className="flex justify-end px-1 text-xs">
+            <button type="button" onClick={onDelete} disabled={isProcessing} aria-label="Eliminar registro"
+              className="flex min-h-11 items-center justify-center gap-2 text-slate-500"
+            >{isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}Eliminar registro</button>
+          </div>}
         </div>
       </div>
     </div>

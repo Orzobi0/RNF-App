@@ -32,6 +32,10 @@ Solo trabajo futuro no resuelto. Retirar las tareas al completarlas; no usar est
 - [ ] **AND-06 (P0) — Revisión y retirada segura de restos de Health Connect.** No se utilizará como vía prevista de importación de temperaturas; se prioriza Bluetooth directo. No hay dependencia ni permiso Health Connect en la plataforma Android revisada. Antes de retirar restos, comprobar consumidores, versiones antiguas y despliegues de `syncBasalBodyTemperature`; conservar por ahora esa Function y el backend. El perfil BLE Health Thermometer es independiente y se conserva.
 - [ ] **AND-07 (P0) — Matriz final de compatibilidad y actualización.** APK de Staging probada inicialmente con instalación desde Android Studio (Run), sin reproducir el bloqueo de vinculación del Vinca 2; aún no prueba la actualización manual. Repetir con APK descargada/instalada sobre la anterior y Logcat desde el primer arranque, sin borrar datos. Completar pruebas en diferentes versiones y tamaños de Android, instalación limpia y actualización, sesión/cambio de cuenta, ciclos/registros/gráfica, offline, temperaturas pendientes, BLE con pantalla bloqueada y coexistencia de versiones antiguas con backend compartido. Centralizar aquí la aceptación final sin duplicar las pruebas específicas BLE-05/08/10/12.
 
+## Mis registros
+
+- [ ] **REG-01 (P1) — Validación final de Calendario y Detalle diario.** Comprobar en PWA iPhone/Safari y Android: cabecera alineada en ciclo actual y archivados, retorno a Mis ciclos, fecha y mes compartidos, flechas y gestos sin interferir con el scroll ni los editores, acceso desde Bluetooth y dashboard. Verificar botón superior en día vacío y existente (carga completa de mediciones, conservación de datos y tratamiento de error), corazón de relaciones según preferencias, pico/símbolo, textos largos y tamaño de fuente. Pendientes pruebas dirigidas, Staging y validación física de los últimos retoques antes de cerrar.
+
 ## Tutorial Android
 
 Referencia de diseño para implementar: [Tutorial Android](diseno/Tutorial_Android.html). Conservar las tres pantallas: «Tu termómetro, conectado», «Menos registros manuales» y «Todo sigue en tu cuenta».

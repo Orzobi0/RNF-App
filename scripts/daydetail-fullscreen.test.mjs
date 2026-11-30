@@ -86,7 +86,7 @@ test('Detalle integrado: día vacío, año, textos completos, preferencias y tot
   const long = 'Observación extensa '.repeat(60) + '\nSegunda línea';
   const empty = await renderDetail({ details: { observationsText: long }, measurementCount: -1 });
   assert.equal(empty.some(n => n.type === 'h1'), false);
-  assert.ok(empty.some(n => n.props['aria-label'] === 'Añadir registro'));
+  assert.equal(empty.some(n => n.props['aria-label'] === 'Añadir registro'), false);
   assert.equal(empty.some(n => n.props['aria-label'] === 'Eliminar registro'), false);
   assert.equal(empty.some(n => n.props['aria-label'] === 'Sin relaciones'), false);
   assert.ok(textOf(empty).includes(long));
@@ -128,4 +128,27 @@ test('Gestos reales del componente: direcciones, límites, scroll, controles, se
     for (const [a,b] of [[250,100],[100,250]]) { blocked.onPointerDown(event(a)); blocked.onPointerUp(event(b)); }
   }
   assert.deepEqual(calls, [1, -1]);
+});
+
+test('Acciones diarias compartidas: relaciones en cabecera y edición solo en pantalla independiente', async () => {
+  const calls = [];
+  for (const inline of [true, false]) {
+    for (const hasPersistedRecord of [true, false]) {
+      const view = await renderDetail({ inline, hasPersistedRecord, showRelations: true, hasRelations: hasPersistedRecord,
+        onRelations: () => calls.push('relations'), onEditAll: () => calls.push('edit') });
+      const label = hasPersistedRecord ? 'Editar registro en el formulario completo' : 'Añadir registro';
+      const edit = view.find(n => n.props['aria-label'] === label);
+      assert.equal(Boolean(edit), !inline);
+      if (edit) edit.props.onClick();
+      const actions = view.find(n => n.props.className?.includes('grid-cols-3') && n.props.className.includes('border-t'));
+      const heart = nodes(actions).find(n => n.props['aria-label'] === (hasPersistedRecord ? 'Hubo relaciones' : 'Sin relaciones'));
+      assert.equal(heart.props['aria-pressed'], hasPersistedRecord);
+      heart.props.onClick();
+      assert.equal(view.filter(n => n.props['aria-label'] === heart.props['aria-label']).length, 1);
+    }
+  }
+  assert.deepEqual(calls, ['relations', 'relations', 'edit', 'relations', 'edit', 'relations']);
+  const hidden = await renderDetail({ showRelations: false });
+  assert.ok(hidden.some(n => n.props.className?.includes('grid-cols-2') && n.props.className.includes('border-t')));
+  assert.equal(hidden.some(n => n.props['aria-label'] === 'Sin relaciones' || n.props['aria-label'] === 'Hubo relaciones'), false);
 });

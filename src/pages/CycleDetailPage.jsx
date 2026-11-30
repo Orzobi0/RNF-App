@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useCycleData } from '@/hooks/useCycleData';
 import { useToast } from '@/components/ui/use-toast';
-import { HeaderIconButton } from '@/components/HeaderIconButton';
-import { ArrowLeft } from 'lucide-react';
 import { differenceInDays, startOfDay, parseISO, format } from 'date-fns';
 import { useAuth } from '@/contexts/AuthContext';
 import { RecordsExperience } from '@/pages/RecordsPage.jsx';
@@ -245,15 +243,6 @@ const CycleDetailPage = () => {
     setShowCycleDeleteDialog(true);
   }, []);
 
-  const topAccessory = useCallback(() => (
-    <HeaderIconButton asChild className="shrink-0 text-fertiliapp-fuerte">
-      <Link to="/archived-cycles" aria-label="Volver a mis ciclos">
-        <ArrowLeft className="h-4 w-4" />
-        <span className="sr-only">Mis ciclos</span>
-      </Link>
-    </HeaderIconButton>
-  ), []);
-
   if (isInitialLoading && !cycleData) {
     return (
       <div className="flex min-h-full flex-col items-center justify-center py-10">
@@ -284,7 +273,6 @@ const CycleDetailPage = () => {
         checkCycleOverlap={checkCycleOverlap}
         refreshData={handleRefreshData}
         includeEndDate
-        topAccessory={topAccessory}
         onRequestDeleteCycle={handleDeleteCycleRequest}
         isDeletingCycle={false}
         dateEditorDeleteDescription={

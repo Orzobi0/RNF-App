@@ -63,7 +63,7 @@ const RecordsHeader = ({
   title,
   meta,
   isCurrentCycle,
-  topAccessory,
+  hasSelectedRecord,
   recordsViewMode,
   onViewChange,
   onEditDates,
@@ -106,7 +106,6 @@ const renderCycleNavButton = (direction, targetCycle) => {
 
   return (
   <div className="px-4 pt-2">
-    {topAccessory && <div className="mb-1">{topAccessory}</div>}
     <div className="overflow-hidden rounded-2xl shadow-sm">
     <div className="relative bg-fertiliapp-fuerte px-4 pb-3 pt-2.5 text-white">
     {showCycleOptionsButton && (
@@ -126,11 +125,11 @@ const renderCycleNavButton = (direction, targetCycle) => {
       type="button"
       onClick={onAddRecord}
       disabled={isProcessing}
-      aria-label={isCurrentCycle ? 'Añadir registro' : 'Añadir registro al ciclo archivado'}
+      aria-label={hasSelectedRecord ? 'Editar registro seleccionado' : isCurrentCycle ? 'Añadir registro' : 'Añadir registro al ciclo archivado'}
       className="absolute right-4 top-2.5 z-20 border-white/70 bg-white text-fertiliapp-fuerte shadow-none hover:bg-white"
     >
       <Plus className="h-4 w-4" />
-      <span className="sr-only">Añadir registro</span>
+      <span className="sr-only">{hasSelectedRecord ? 'Editar registro seleccionado' : 'Añadir registro'}</span>
     </HeaderIconButtonPrimary>
 
     <div className={cn('mx-auto text-center', showCycleOptionsButton ? 'max-w-[calc(100%-7rem)]' : 'max-w-[calc(100%-3.5rem)]')}>
@@ -268,7 +267,6 @@ const getCalendarMonthScrollLeft = (container, index) => {
 export const RecordsExperience = ({
   cycle: cycleProp,
   headerTitle,
-  topAccessory,
   includeEndDate = false,
   addOrUpdateDataPoint: addOrUpdateDataPointProp,
   deleteRecord: deleteRecordProp,
@@ -1039,6 +1037,8 @@ return {
 
   const selectedDayData = selectedDate ? cycleDayMap.get(selectedDate) || null : null;
   const selectedDayDetails = selectedDayData?.details ?? null;
+  const selectedRecord = selectedDayDetails?.record;
+  const hasSelectedRecord = Boolean(selectedRecord?.id && !String(selectedRecord.id).startsWith('placeholder-'));
   useBleDayDetailNavigation({ enabled: ble.enabled && !ble.preview, requestKey: location.key,
     requested: location.state?.scrollToDayDetail, isoDate: routeSelectedIso, selectedDate,
     ready: !isLoading && !isDetailLoading && Boolean(selectedDayDetails), select: setSelectedDate });
@@ -1540,6 +1540,11 @@ const handleNextCalendarMonth = useCallback(() => {
   const handleOpenAddRecord = useCallback(() => {
     const fallbackIso = cycleDays.length ? cycleDays[0].isoDate : cycle?.startDate || null;
     const targetIso = selectedDate || fallbackIso || null;
+    const record = cycleDayMap.get(targetIso)?.details?.record;
+    if (record?.id && !String(record.id).startsWith('placeholder-')) {
+      handleEdit(record);
+      return;
+    }
 
     activeRecordLoadRef.current = null;
     setEditingRecord(null);
@@ -1552,7 +1557,7 @@ const handleNextCalendarMonth = useCallback(() => {
     }
 
     setShowForm(true);
-  }, [cycleDays, cycle?.startDate, selectedDate]);
+  }, [cycleDays, cycle?.startDate, selectedDate, cycleDayMap, handleEdit]);
 
   const handleOpenNewCycleDialog = useCallback((initialIsoDate = null) => {
     setNewCyclePrefillDate(initialIsoDate || selectedDate || null);
@@ -1725,22 +1730,6 @@ const handleNextCalendarMonth = useCallback(() => {
     }
   };
 
-  const headerActionProps = {
-    openDateEditor: toggleStartDateEditor,
-    openAddRecord: handleOpenAddRecord,
-    isProcessing,
-    isUpdatingDates: isUpdatingStartDate,
-    cycle,
-    isDateEditorOpen: showStartDateEditor,
-  };
-
-
-  const resolvedTopAccessory =
-    typeof topAccessory === 'function'
-      ? topAccessory({
-          ...headerActionProps,
-        })
-      : topAccessory ?? null;
 
   if (isLoading && !cycle?.id) {
     return (
@@ -1839,7 +1828,7 @@ const handleNextCalendarMonth = useCallback(() => {
       title={resolvedHeaderTitle}
       meta={resolvedHeaderMeta}
       isCurrentCycle={isCurrentCycle}
-      topAccessory={resolvedTopAccessory}
+      hasSelectedRecord={hasSelectedRecord}
       recordsViewMode={recordsViewMode}
       onViewChange={setRecordsViewMode}
       onEditDates={toggleStartDateEditor}

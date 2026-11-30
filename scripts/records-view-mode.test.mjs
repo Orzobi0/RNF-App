@@ -60,7 +60,7 @@ function tree(value, found = []) {
   else if (value?.props) { found.push(value); tree(value.props.children, found); }
   return found;
 }
-async function recordsHarness(archived = false) {
+async function recordsHarness(archived = false, withRecord = false) {
   const h = hooks();
   const source = await readFile('src/pages/RecordsPage.jsx', 'utf8');
   const bindings = {};
@@ -70,8 +70,14 @@ async function recordsHarness(archived = false) {
   }
   const current = { id: 'current', startDate: dates.format(dates.addDays(new Date(), -40), 'yyyy-MM-dd'), data: [] };
   const old = { id: 'old', startDate: '2025-12-28', endDate: '2026-01-03', data: [], issues: [{ type: 'duplicate' }] };
+  if (withRecord) {
+    const cycle = archived ? old : current;
+    const isoDate = archived ? old.endDate : dates.format(new Date(), 'yyyy-MM-dd');
+    cycle.data.push({ id: 'record-one', isoDate, mucusSensation: 'Húmeda', observations: 'Conservar', measurements: [] });
+  }
   let back;
   let navigated;
+  const loaded = [];
   Object.assign(bindings, h.bindings, dates, {
     es, useLayoutEffect: h.bindings.useEffect,
     useBackClose: (active, close) => { back = active ? close : undefined; }, isNativeAndroid: () => true,
@@ -79,15 +85,16 @@ async function recordsHarness(archived = false) {
     useCycleData: () => ({ currentCycle: current, archivedCycles: [old], repairDialogState: {} }),
     useAuth: () => ({ preferences: {} }), normalizeStoredPreferences: () => ({ showRelationsRow: true }),
     useToast: () => ({ toast: () => {} }), useFemometer: () => ({ enabled: false }),
+    loadFormMeasurements: async (record, cycleId) => { loaded.push({ record, cycleId }); return [{ id: 'm1', temperature: 36.5, selected: true }]; },
     FERTILITY_SYMBOL_OPTIONS: [{ value: 'none' }], computePeakStatuses: () => ({}),
     formatCycleTitle: () => 'Fechas del ciclo', formatCycleMeta: () => 'Metadatos',
     cn: (...v) => v.filter(Boolean).join(' '), buttonVariants: () => '',
     motion: new Proxy({}, { get: (_, key) => key }),
   });
   const { RecordsExperience, RecordsHeader } = await loadFrontend('src/pages/RecordsPage.jsx', bindings, ['RecordsExperience', 'RecordsHeader']);
-  const props = archived ? { cycle: old, topAccessory: 'Volver a mis ciclos' } : {};
+  const props = archived ? { cycle: old } : {};
   const render = () => tree(h.render(() => ({ props: { value: RecordsExperience(props) } })));
-  return { render, RecordsHeader, current, old, back: () => back?.(), navigated: () => navigated, cleanup: () => h.cleanup() };
+  return { render, RecordsHeader, current, old, loaded, back: () => back?.(), navigated: () => navigated, cleanup: () => h.cleanup() };
 }
 
 test('Mis registros: ampliar comparte fecha, flechas limitadas, Atrás y ciclos archivados', async () => {
@@ -111,7 +118,7 @@ test('Mis registros: ampliar comparte fecha, flechas limitadas, Atrás y ciclos 
     const headerNodes = tree(h.RecordsHeader(header.props));
     assert.ok(headerNodes.find(n => n.props['aria-label'] === 'Modo de visualización de registros'));
     assert.equal(headerNodes.filter(n => n.type === 'button' && n.props['aria-pressed'] !== undefined).length, 2);
-    if (archived) assert.ok(JSON.stringify(headerNodes).includes('Volver a mis ciclos'));
+    assert.equal(headerNodes.some(n => n.props['aria-label'] === 'Volver a mis ciclos'), false);
     assert.ok(view.find(n => n.type === 'DataIssuesBanner'));
     h.back();
     detail = h.render().find(n => n.type === 'DayDetail');
@@ -198,4 +205,37 @@ test('Calendario vuelve al mes de la fecha compartida y avisos quedan fuera del 
   assert.equal(fakeScroll.scrollLeft, months.findIndex(n => n.props['data-calendar-month'] === '2026-01') * 360);
   assert.ok(view.filter(n => n.type === 'Calendar').every(n => dates.format(n.props.selected, 'yyyy-MM-dd') === '2026-01-01'));
   h.cleanup();
+});
+
+test('El botón superior edita el registro seleccionado con carga completa o añade un día vacío', async () => {
+  for (const archived of [false, true]) {
+    const h = await recordsHarness(archived, true);
+    let view = h.render();
+    const header = () => tree(h.RecordsHeader(view.find(n => n.type === h.RecordsHeader).props));
+    const day = view.find(n => n.type === 'DayDetail');
+    day.props.onExpand();
+    view = h.render();
+    header().find(n => n.props['aria-label'] === 'Editar registro seleccionado').props.onClick();
+    await new Promise(resolve => setImmediate(resolve));
+    view = h.render();
+    const form = view.find(n => n.type === 'DataEntryForm');
+    assert.equal(form.props.initialData.id, 'record-one');
+    assert.equal(form.props.initialData.observations, 'Conservar');
+    assert.equal(form.props.initialData.measurementsComplete, true);
+    assert.equal(form.props.initialData.measurements[0].id, 'm1');
+    assert.equal(form.props.isEditing, true);
+    assert.equal(h.loaded.length, 1);
+    form.props.onCancel();
+    view = h.render();
+    view.find(n => n.type === 'DayDetail').props.onPreviousDay();
+    view = h.render();
+    const date = view.find(n => n.type === 'DayDetail').props.isoDate;
+    header().find(n => n.props['aria-label'] === (archived ? 'Añadir registro al ciclo archivado' : 'Añadir registro')).props.onClick();
+    view = h.render();
+    const empty = view.find(n => n.type === 'DataEntryForm');
+    assert.equal(empty.props.initialData, null);
+    assert.equal(empty.props.defaultIsoDate, date);
+    assert.equal(h.loaded.length, 1);
+    h.cleanup();
+  }
 });
