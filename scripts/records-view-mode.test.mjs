@@ -1,3 +1,4 @@
+import { measurementSourceLabel } from '../src/lib/temperatureMeasurements.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -33,6 +34,7 @@ test('Detalle integrado no usa portal modal ni bloquea el fondo', async () => {
     useEffect: () => undefined,
     createPortal: child => { portalCalls++; return child; },
     document: { body: {} },
+    useThermometerMetadata: () => ({ devices: {} }), measurementSourceLabel,
     cn: (...v) => v.filter(Boolean).join(' '),
     measurementDisplay: m => String(m.temperature),
     measurementsFromRecord: record => record?.measurements || [],
@@ -88,6 +90,7 @@ async function recordsHarness(archived = false, withRecord = false) {
     loadFormMeasurements: async (record, cycleId) => { loaded.push({ record, cycleId }); return [{ id: 'm1', temperature: 36.5, selected: true }]; },
     FERTILITY_SYMBOL_OPTIONS: [{ value: 'none' }], computePeakStatuses: () => ({}),
     formatCycleTitle: () => 'Fechas del ciclo', formatCycleMeta: () => 'Metadatos',
+    useThermometerMetadata: () => ({ devices: {} }), measurementSourceLabel,
     cn: (...v) => v.filter(Boolean).join(' '), buttonVariants: () => '',
     motion: new Proxy({}, { get: (_, key) => key }),
   });
@@ -143,19 +146,27 @@ test('DayDetail: ampliar integrado y dashboard reutilizan contenido y editores; 
       es, useEffect: () => {}, useBackClose: () => {}, isNativeAndroid: () => false,
       useReducedMotion: () => true, useAuth: () => ({ preferences: {} }),
       normalizeStoredPreferences: () => ({ showRelationsRow: true }), computePeakState: () => ({ mode: 'assign' }),
-      cn: (...v) => v.filter(Boolean).join(' '), motion: new Proxy({}, { get: (_, key) => key }),
+      useThermometerMetadata: () => ({ devices: {} }), measurementSourceLabel,
+    cn: (...v) => v.filter(Boolean).join(' '), motion: new Proxy({}, { get: (_, key) => key }),
       measurementsFromRecord: r => r?.measurements || [],
     });
     const { DayDetail } = await loadFrontend('src/components/DayDetail.jsx', bindings, ['DayDetail']);
     let mode = 'monthly'; let saves = [];
     const render = () => tree(h.render(() => ({ props: { value: DayDetail({
-      id: 'day-detail-card', isoDate: '2026-11-29', displayMode: mode,
+      id: 'day-detail-card', isoDate: '2026-11-29', displayMode: mode, integrated, onClose: () => {},
       onExpand: integrated ? () => { mode = 'detail'; } : undefined,
       details: { record: { id: 'one', measurementsLoaded: true, measurementsComplete: true, measurements: [] } },
       onSaveDetails: (iso, values) => saves.push({ iso, values }),
     }) } })));
     let view = render();
-    view.find(n => n.props['aria-label'] === 'Ver detalle completo del día').props.onClick();
+    const compact = view.find(n => n.props.id === 'day-detail-card');
+    assert.equal(compact.props.className.includes('rounded-3xl'), !integrated);
+    assert.equal(compact.props.className.includes('border-t '), integrated);
+    assert.equal(view.some(n => n.props['aria-label'] === 'Cerrar detalle del día'), false);
+    const expand = view.find(n => n.props['aria-label'] === 'Ver detalle');
+    assert.ok(expand.props.children.includes('Ver detalle '));
+    assert.ok(view.indexOf(expand) > view.findIndex(n => n.props['aria-label'] === 'Editar observaciones'));
+    expand.props.onClick();
     view = render();
     let full = view.find(n => n.type === 'DayDetailFullScreen');
     assert.equal(full.props.inline, integrated);
@@ -238,4 +249,21 @@ test('El botón superior edita el registro seleccionado con carga completa o añ
     assert.equal(h.loaded.length, 1);
     h.cleanup();
   }
+});
+
+
+test('Calendario integra cabecera, calendario y compacto en una sola superficie', async () => {
+  const h = await recordsHarness();
+  const view = h.render();
+  const surface = view.find(n => n.props['data-records-surface'] === 'monthly');
+  assert.ok(surface.props.className.includes('bg-white'));
+  const children = tree(surface);
+  assert.ok(children.some(n => n.type === h.RecordsHeader));
+  assert.ok(children.some(n => n.type === 'Calendar'));
+  assert.equal(children.find(n => n.type === 'DayDetail').props.integrated, true);
+  const scroller = children.find(n => n.props.onScroll);
+  assert.ok(scroller.props.className.includes('snap-x'));
+  assert.equal(/rounded-|shadow-|border /.test(scroller.props.className), false);
+  assert.equal(children.some(n => n.type === 'DataIssuesBanner'), false);
+  h.cleanup();
 });

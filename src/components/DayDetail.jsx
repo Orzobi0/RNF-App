@@ -21,7 +21,6 @@ import {
   Plus,
   ChevronDown,
   Maximize2,
-  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PeakModeButton } from '@/components/ui/peak-mode-button';
@@ -53,6 +52,7 @@ const DayDetail = ({
   canPreviousDay = false,
   canNextDay = false,
   displayMode = 'monthly',
+  integrated = false,
   onExpand,
   showYear = false,
   isProcessing,
@@ -438,7 +438,7 @@ const footerIconButtonClass =
   // Tarjeta compacta pero más alta, usando el espacio disponible
   return (
   <>
-  <div id={displayMode === 'detail' ? undefined : id} className={cn('w-full rounded-3xl border border-rose-200/70 bg-white p-4 shadow-[0_3px_10px_rgba(216,92,112,0.04)] sm:p-5', displayMode === 'detail' && 'hidden')}>
+  <div id={displayMode === 'detail' ? undefined : id} className={cn('w-full', integrated ? 'border-t border-rose-100 p-3' : 'rounded-3xl border border-rose-200/70 bg-white p-4 shadow-[0_3px_10px_rgba(216,92,112,0.04)] sm:p-5', displayMode === 'detail' && 'hidden')}>
       {/* Cabecera: fecha + día ciclo + badge pico | botón pico + símbolo */}
 <div className="flex items-center gap-2.5">
   <div className="min-w-0 flex-1">
@@ -485,25 +485,7 @@ const footerIconButtonClass =
         <Plus className="h-3 w-3 text-slate-400/80" strokeWidth={2.1} aria-hidden="true" />
       )}
     </button>
-    <button
-      type="button"
-      onClick={() => onExpand ? onExpand() : setFullOpen(true)}
-      aria-label="Ver detalle completo del día"
-      title="Ver detalle completo"
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-subtitulo hover:bg-rose-50 focus-visible:ring-2 focus-visible:ring-rose-200"
-    >
-      <Maximize2 className="h-4 w-4" aria-hidden="true" />
-    </button>
-    {onClose && (
-      <button
-        type="button"
-        onClick={(event) => { event.stopPropagation(); onClose(); }}
-        aria-label="Cerrar detalle del día"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-400 hover:text-rose-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200"
-      >
-        <X className="h-4 w-4" aria-hidden="true" />
-      </button>
-    )}
+
   </div>
 </div>
 
@@ -738,7 +720,7 @@ const footerIconButtonClass =
             event.stopPropagation();
             setIsTextExpanded((expanded) => !expanded);
           }}
-          className="mx-auto -mb-4 flex h-11 w-full items-center justify-center rounded-full text-slate-400 hover:text-rose-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200 sm:-mb-5"
+          className="mx-auto flex h-11 w-full items-center justify-center rounded-full text-slate-400 hover:text-rose-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200"
         >
           <ChevronDown
             aria-hidden="true"
@@ -746,8 +728,15 @@ const footerIconButtonClass =
           />
         </motion.button>
       )}
+      <div className="flex justify-end">
+        <button type="button" onClick={() => onExpand ? onExpand() : setFullOpen(true)}
+          aria-label="Ver detalle" className="inline-flex min-h-11 items-center gap-2 text-xs text-subtitulo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200">
+          Ver detalle <Maximize2 className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
     </div>
     {(fullOpen || displayMode === 'detail') && <DayDetailFullScreen
+      integrated={integrated}
       inline={displayMode === 'detail'}
       id={displayMode === 'detail' ? id : undefined}
       gesturesDisabled={temperaturesOpen || Boolean(mucusField) || observationsOpen || symbolOpen || isProcessing}

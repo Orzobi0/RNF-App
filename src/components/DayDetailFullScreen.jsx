@@ -5,7 +5,13 @@ import {
   Thermometer, Droplets, Circle, FileText, Plus, Loader2,
 } from 'lucide-react';
 import { PeakModeButton } from '@/components/ui/peak-mode-button';
-import { measurementDisplay, measurementsFromRecord } from '@/lib/temperatureMeasurements';
+import {
+  measurementDisplay,
+  measurementSourceLabel,
+  measurementsFromRecord
+} from '@/lib/temperatureMeasurements';
+
+import { useThermometerMetadata } from '@/contexts/ThermometerMetadataContext';
 import { cn } from '@/lib/utils';
 
 /**
@@ -13,7 +19,7 @@ import { cn } from '@/lib/utils';
  * todas las acciones utilizan los callbacks del DayDetail compacto.
  */
 export default function DayDetailFullScreen({
-  inline = false, id, gesturesDisabled = false, showYear = false,
+  inline = false, integrated = false, id, gesturesDisabled = false, showYear = false,
   isoDate, formattedDate, cycleDay, details, record,
   canPrevious = false, canNext = false, onPrevious, onNext, onClose,
   peakMode, peakAriaLabel, isPeakDay, peakBusy, peakIndicatorLabel, onPeak,
@@ -90,10 +96,26 @@ export default function DayDetailFullScreen({
     };
   }, [inline]);
 
-  const selected = measurementsFromRecord(record).find((m) => m.selected) ?? null;
-  const value = selected ? measurementDisplay(selected) : '—';
-  const time = selected?.use_corrected && selected?.time_corrected
-    ? selected.time_corrected : selected?.time || details?.timeValue || '';
+  const metadata = useThermometerMetadata();
+
+const selected = measurementsFromRecord(record)
+  .find((m) => m.selected) ?? null;
+
+const value = selected ? measurementDisplay(selected) : '—';
+const hasTemperature = Boolean(selected && value !== '-');
+
+const time = hasTemperature ? selected.time || '' : '';
+
+const savedDevice = metadata.devices[selected?.device_key];
+
+const sourceLabel = hasTemperature
+  ? measurementSourceLabel(
+      selected,
+      savedDevice && Object.hasOwn(savedDevice, 'customName')
+        ? savedDevice.customName
+        : undefined
+    ) || 'Origen no registrado'
+  : '';
   const sensation = String(details?.mucusSensation ?? '').trim();
   const appearance = String(details?.mucusAppearance ?? '').trim();
   const observations = String(details?.observationsText ?? '').trim();
@@ -122,8 +144,8 @@ export default function DayDetailFullScreen({
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-50">{hasPersistedRecord ? <Edit2 className="h-5 w-5" aria-hidden="true" /> : <Plus className="h-5 w-5" aria-hidden="true" />}</span>
           </button>
         </header>}
-        <div className="grid gap-2.5 touch-pan-y touch-pinch-zoom" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { gesture.current = null; }} onPointerLeave={() => { gesture.current = null; }}>
-          <section className="rounded-2xl border border-slate-200/80 bg-white px-3 py-2">
+        <div className="grid gap-2 touch-pan-y touch-pinch-zoom" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { gesture.current = null; }} onPointerLeave={() => { gesture.current = null; }}>
+          <section className={cn('bg-white px-3 py-2', inline && integrated ? 'rounded-b-2xl' : 'rounded-2xl border border-slate-200/80')}>
           <nav className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-1" aria-label="Navegación entre días">
             <button type="button" onClick={onPrevious} disabled={!canPrevious}
               aria-label="Día anterior" className="flex h-11 w-11 items-center justify-center rounded-xl text-rose-600 disabled:opacity-25 focus-visible:ring-2 focus-visible:ring-rose-300"
@@ -154,7 +176,7 @@ export default function DayDetailFullScreen({
           </section>
 
 
-          <section className="relative rounded-2xl border border-slate-200/80 bg-white p-3">
+          <section className="relative rounded-2xl border border-slate-200/80 bg-white px-3 pt-3 pb-1">
             <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#A76C21]">
               <Thermometer className="h-[18px] w-[18px]" aria-hidden="true" />Temperatura
             </h2>
@@ -162,19 +184,37 @@ export default function DayDetailFullScreen({
               className="flex min-h-[42px] w-full items-center gap-3 rounded-lg text-left focus-visible:ring-2 focus-visible:ring-amber-300"
               aria-label="Ver o editar temperaturas"
             >
-              <span className={cn('shrink-0 whitespace-nowrap text-[25px] font-semibold tabular-nums text-amber-700', record?.ignored && 'line-through opacity-60')}>{value}</span>
-              <span className="text-xs text-slate-500">
-                {time && <span className="block tabular-nums">{time}</span>}
-                <span className="block text-[11px]">
-                {corrected ? 'Valor corregido seleccionado' : selected ? 'Medición seleccionada' : 'Sin temperatura registrada'}
-                {record?.ignored && ' · Despreciada'}
-                </span>
-              </span>
+              <span className={cn('shrink-0 whitespace-nowrap text-[20px] font-semibold tabular-nums text-amber-700', record?.ignored && 'line-through opacity-60')}>{value}</span>
+              <span className="min-w-0 text-xs text-slate-500">
+  {time && (
+    <span className="block font-medium tabular-nums">
+      {time}
+    </span>
+  )}
+
+  <span className="block text-[11px] break-words">
+    {hasTemperature
+      ? sourceLabel
+      : 'Sin temperatura registrada'}
+
+    {hasTemperature && corrected && ' · Corregida'}
+
+    {hasTemperature && record?.ignored && ' · Despreciada'}
+  </span>
+
+  {hasTemperature && corrected &&
+    selected.time_corrected &&
+    selected.time_corrected !== time && (
+      <span className="block text-[10px]">
+        Hora corregida: {selected.time_corrected}
+      </span>
+    )}
+</span>
             </button>
-            <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs sm:text-sm">
+            <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-0 text-xs sm:text-sm">
               <span className="text-slate-500">{measurementCount === null ? 'Consultando mediciones…' : measurementCount < 0 ? 'Total de mediciones no disponible' : `${measurementCount} ${measurementCount === 1 ? 'medición registrada' : 'mediciones registradas'}`}</span>
               <button type="button" onClick={onTemperatures} disabled={temperatureLoading || isProcessing}
-                className="flex min-h-10 items-center gap-1 font-semibold text-amber-700 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-amber-300"
+                className="flex min-h-11 items-center gap-1 font-semibold text-amber-700 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-amber-300"
               >{temperatureLoading ? 'Cargando…' : 'Ver mediciones'}<ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
             </div>
             {temperatureError && <p role="alert" className="mt-2 text-xs text-rose-700">{temperatureError}</p>}
@@ -185,14 +225,14 @@ export default function DayDetailFullScreen({
               <Droplets className="h-[18px] w-[18px]" aria-hidden="true" />Moco cervical
             </h2>
             <div className="grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] gap-3">
-              <button type="button" className="min-w-0 text-left focus-visible:ring-2 focus-visible:ring-sky-300" onClick={onSensation} aria-label="Editar sensación">
+              <button type="button" className="flex min-w-0 flex-col items-stretch justify-start text-left focus-visible:ring-2 focus-visible:ring-sky-300" onClick={onSensation} aria-label="Editar sensación">
                 <span className="mb-1 block text-sm font-semibold text-[#337E99]">Sensación</span>
-                <span className={cn('block whitespace-pre-wrap [overflow-wrap:anywhere] text-[17px] leading-relaxed', !sensation && 'text-slate-400')}>{sensation || '—'}</span>
+                <span className={cn('block whitespace-pre-wrap [overflow-wrap:anywhere] text-[17px] font-semibold leading-relaxed', !sensation && 'text-slate-400')}>{sensation || '—'}</span>
               </button>
               <span className="bg-slate-200" aria-hidden="true" />
-              <button type="button" className="min-w-0 text-left focus-visible:ring-2 focus-visible:ring-emerald-300" onClick={onAppearance} aria-label="Editar apariencia">
+              <button type="button" className="flex min-w-0 flex-col items-stretch justify-start text-left focus-visible:ring-2 focus-visible:ring-emerald-300" onClick={onAppearance} aria-label="Editar apariencia">
                 <span className="mb-1 block text-sm font-semibold text-[#398469]">Apariencia</span>
-                <span className={cn('block whitespace-pre-wrap [overflow-wrap:anywhere] text-[17px] leading-relaxed', !appearance && 'text-slate-400')}>{appearance || '—'}</span>
+                <span className={cn('block whitespace-pre-wrap [overflow-wrap:anywhere] text-[17px] font-semibold leading-relaxed', !appearance && 'text-slate-400')}>{appearance || '—'}</span>
               </button>
             </div>
           </section>
@@ -202,7 +242,11 @@ export default function DayDetailFullScreen({
               <FileText className="h-[18px] w-[18px]" aria-hidden="true" />Observaciones
             </h2>
             <button type="button" onClick={onObservations} aria-label="Editar observaciones" className="w-full min-h-10 whitespace-pre-wrap [overflow-wrap:anywhere] text-left text-base leading-relaxed focus-visible:ring-2 focus-visible:ring-violet-300">
-              <span className={cn(!observations && 'text-slate-400')}>{observations || '—'}</span>
+              <span className={cn(
+                observations ? 'font-semibold' : 'text-slate-400'
+                )}>
+                {observations || '—'}
+              </span>
             </button>
           </section>
 

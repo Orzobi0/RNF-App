@@ -1,3 +1,4 @@
+import { measurementSourceLabel } from '../src/lib/temperatureMeasurements.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -24,6 +25,7 @@ test('DayDetail grande: título, cabecera, acciones y navegación sin sección d
     useEffect: () => undefined,
     createPortal: child => child,
     document: { body: {} },
+    useThermometerMetadata: () => ({ devices: {} }), measurementSourceLabel,
     cn: (...classes) => classes.filter(Boolean).join(' '),
     measurementDisplay: m => `${m.temperature} °C`,
     measurementsFromRecord: record => record?.measurements || [],
@@ -73,6 +75,7 @@ async function renderDetail(props = {}, environment = {}) {
     ...hooks().bindings, useEffect: () => {}, createPortal: child => child,
     document: { body: {}, querySelector: () => environment.dialog || null },
     window: { innerWidth: 390, getSelection: () => ({ toString: () => environment.selection || '' }) },
+    useThermometerMetadata: () => ({ devices: environment.devices || {} }), measurementSourceLabel,
     cn: (...v) => v.filter(Boolean).join(' '),
     measurementDisplay: m => `${m.use_corrected ? m.temperature_corrected : m.temperature} °C`,
     measurementsFromRecord: r => r?.measurements || [], PeakModeButton: 'PeakModeButton',
@@ -96,7 +99,7 @@ test('Detalle integrado: día vacío, año, textos completos, preferencias y tot
     record: { ignored: true, measurements: [{ selected: true, use_corrected: true, temperature_corrected: 36.8, time_corrected: '08:00' }] }, measurementCount: 2 });
   assert.ok(textOf(filled).includes('36.8 °C'));
   assert.ok(textOf(filled).includes('08:00'));
-  assert.ok(textOf(filled).includes('Valor corregido seleccionado'));
+  assert.ok(textOf(filled).includes('Corregida'));
   assert.ok(textOf(filled).includes('Despreciada'));
   assert.ok(textOf(filled).includes('2 mediciones registradas'));
   assert.ok(filled.some(n => n.props['aria-label'] === 'Hubo relaciones'));
@@ -151,4 +154,32 @@ test('Acciones diarias compartidas: relaciones en cabecera y edición solo en pa
   const hidden = await renderDetail({ showRelations: false });
   assert.ok(hidden.some(n => n.props.className?.includes('grid-cols-2') && n.props.className.includes('border-t')));
   assert.equal(hidden.some(n => n.props['aria-label'] === 'Sin relaciones' || n.props['aria-label'] === 'Hubo relaciones'), false);
+});
+
+
+test('Presentación integrada une la navegación; independiente conserva marco y edición superior', async () => {
+  for (const inline of [true, false]) {
+    const view = await renderDetail({ inline, integrated: true });
+    const navigationCard = view.find(n => n.type === 'section');
+    assert.equal(navigationCard.props.className.includes('rounded-b-2xl'), inline);
+    assert.equal(navigationCard.props.className.includes('border-slate-200/80'), !inline);
+    assert.equal(view.some(n => n.type === 'header'), !inline);
+    assert.equal(view.filter(n => n.type === 'h2').length, 3);
+  }
+});
+
+test('Temperaturas conservan origen, nombre de dispositivo y horas original y corregida', async () => {
+  const measurement = { selected: true, temperature: 36.5, time: '07:15', time_corrected: '08:00', use_corrected: true, temperature_corrected: 36.6 };
+  for (const [source, devices, expected] of [
+    ['manual', {}, 'Manual'], ['bluetooth', {}, 'Vinca 2'],
+    ['bluetooth', { thermometer: { customName: 'Mi termómetro' } }, 'Mi termómetro'],
+    [undefined, {}, 'Origen no registrado'],
+  ]) {
+    const view = await renderDetail({ record: { measurements: [{ ...measurement, source, device_key: 'thermometer', device_model: 'BM-Vinca2' }] } }, { devices });
+    const text = textOf(view);
+    assert.ok(text.includes(expected));
+    assert.ok(text.includes('07:15'));
+    assert.ok(/Hora corregida:\s+08:00/.test(text));
+    assert.ok(text.includes('Corregida'));
+  }
 });

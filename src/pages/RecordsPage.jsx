@@ -105,8 +105,8 @@ const renderCycleNavButton = (direction, targetCycle) => {
 };
 
   return (
-  <div className="px-4 pt-2">
-    <div className="overflow-hidden rounded-2xl shadow-sm">
+  <div className="w-full">
+    <div className="overflow-hidden rounded-t-2xl">
     <div className="relative bg-fertiliapp-fuerte px-4 pb-3 pt-2.5 text-white">
     {showCycleOptionsButton && (
       <HeaderIconButtonPrimary
@@ -138,7 +138,7 @@ const renderCycleNavButton = (direction, targetCycle) => {
       </div>
 
       {showCycleOptionsButton ? (
-        <div className="mt-0.5 max-w-full truncate px-1.5 py-0.5 text-center text-[18px] font-semibold leading-tight text-white">
+        <div className="mt-0.5 max-w-full px-1.5 py-0.5 text-center text-[16px] sm:text-[18px] font-semibold leading-tight text-white">
           {title}
         </div>
       ) : (
@@ -150,9 +150,9 @@ const renderCycleNavButton = (direction, targetCycle) => {
           aria-label={editDatesLabel}
           aria-pressed={isDateEditorOpen}
           aria-expanded={isDateEditorOpen}
-          className="date-editor-toggle mt-0.5 inline-flex max-w-full items-center justify-center rounded-full px-1.5 py-0.5 text-center text-[18px] font-semibold leading-tight text-white transition hover:bg-white/10 active:bg-white/15 disabled:opacity-60"
+          className="date-editor-toggle mt-0.5 inline-flex max-w-full items-center justify-center rounded-full px-1.5 py-0.5 text-center text-[16px] sm:text-[18px] font-semibold leading-tight text-white transition hover:bg-white/10 active:bg-white/15 disabled:opacity-60"
         >
-          <span className="truncate">{title}</span>
+          <span className="whitespace-normal break-words">{title}</span>
         </button>
       )}
     </div>
@@ -1821,8 +1821,10 @@ const handleNextCalendarMonth = useCallback(() => {
         </motion.div>
       )}
     </AnimatePresence>
-      <div className="relative z-10 mx-auto grid w-full max-w-6xl grid-cols-1 gap-3 px-4 pb-24">
-        <div className="relative z-30 -mx-4">
+      <div className="relative z-10 mx-auto grid w-full max-w-2xl grid-cols-1 gap-2 px-4 pt-2 pb-24">
+        <DataIssuesBanner issues={cycle?.issues} onReview={() => openDataRepairDialog?.(cycle?.id)} />
+        <div data-records-surface={recordsViewMode} className={cn('min-w-0 rounded-2xl', recordsViewMode === 'monthly' && 'bg-white')}>
+        <div className="relative z-30">
   <div className="w-full">
     <RecordsHeader
       title={resolvedHeaderTitle}
@@ -1845,9 +1847,9 @@ const handleNextCalendarMonth = useCallback(() => {
   </div>
 </div>
 
-        <DataIssuesBanner issues={cycle?.issues} onReview={() => openDataRepairDialog?.(cycle?.id)} />
 
-        <div className={cn('relative mx-auto w-full max-w-lg overflow-visible rounded-2xl p-1.5 sm:p-2', recordsViewMode !== 'monthly' && 'hidden')}>
+
+        <div className={cn('relative mx-auto w-full max-w-lg overflow-visible', recordsViewMode !== 'monthly' && 'hidden')}>
           <div className="space-y-1.5 relative z-10">
 
 
@@ -1867,7 +1869,7 @@ const handleNextCalendarMonth = useCallback(() => {
                       ref={calendarScrollContainerRef}
                       onScroll={handleCalendarMonthScroll}
                       onPointerDown={handleCalendarManualInteractionStart}
-                      className="flex w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-3xl border border-rose-300/60 bg-white/95 shadow-sm [scrollbar-width:none] [touch-action:pan-x] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden"
+                      className="flex w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain bg-white [scrollbar-width:none] [touch-action:pan-x] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden"
                     >
                       {calendarMonths.map((calendarMonth) => (
                         <div
@@ -1930,12 +1932,12 @@ const handleNextCalendarMonth = useCallback(() => {
 
 
         {/* Records List */}
-        <div className="w-full max-w-4xl mx-auto">
+        <div className="w-full min-w-0">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className="relative space-y-2 px-1.5 pt-0 sm:px-2 lg:px-4"
+            className="relative"
           >
          
           {cycleDays.length === 0 ? (
@@ -1959,6 +1961,7 @@ const handleNextCalendarMonth = useCallback(() => {
               id={ble.enabled && !ble.preview ? 'day-detail-card' : undefined}
               isoDate={selectedDate}
               displayMode={recordsViewMode}
+              integrated
               showYear={!isCurrentCycle}
               onExpand={() => setRecordsViewMode('detail')}
               cycleDay={selectedDayData?.cycleDay ?? null}
@@ -1991,8 +1994,9 @@ const handleNextCalendarMonth = useCallback(() => {
             />
           )}
         </motion.div>
-        {afterRecordsContent && <div className="pt-4 space-y-4">{afterRecordsContent}</div>}
         </div>
+        </div>
+        {afterRecordsContent && <div className="pt-2 space-y-2">{afterRecordsContent}</div>}
       </div>
 
       <EditCycleDatesDialog
