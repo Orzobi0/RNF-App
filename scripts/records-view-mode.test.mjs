@@ -7,12 +7,12 @@ import { hooks, loadFrontend } from './helpers/load-frontend.mjs';
 const icons = ['ArrowLeft','ChevronLeft','ChevronRight','Edit2','Heart','Trash2',
   'Thermometer','Droplets','Circle','FileText','Plus','Loader2'];
 
-test('Mis registros: dos modos, misma fecha, selector compacto', async () => {
+test('Mis registros: dos modos, misma fecha, cabecera integrada', async () => {
   const source = await readFile('src/pages/RecordsPage.jsx', 'utf8');
   assert.match(source, /const \[recordsViewMode, setRecordsViewMode\] = useState\('monthly'\)/);
   assert.match(source, /displayMode=\{recordsViewMode\}/);
   assert.match(source, /recordsViewMode !== 'monthly' && 'hidden'/);
-  assert.match(source, /'Mensual'/);
+  assert.match(source, /'Calendario'/);
   assert.match(source, /'Detalle'/);
   await transform(source, { loader: 'jsx' });
 });
@@ -51,4 +51,151 @@ test('Detalle integrado no usa portal modal ni bloquea el fondo', async () => {
   const overlay = DayDetailFullScreen({ ...props, inline: false });
   assert.equal(portalCalls, 1);
   assert.equal(overlay.props.role, 'dialog');
+});
+import * as dates from 'date-fns';
+import { es } from 'date-fns/locale/index.js';
+
+function tree(value, found = []) {
+  if (Array.isArray(value)) value.forEach(v => tree(v, found));
+  else if (value?.props) { found.push(value); tree(value.props.children, found); }
+  return found;
+}
+async function recordsHarness(archived = false) {
+  const h = hooks();
+  const source = await readFile('src/pages/RecordsPage.jsx', 'utf8');
+  const bindings = {};
+  // Imported visual components are leaves; execute the real RecordsExperience hooks and callbacks.
+  for (const match of source.matchAll(/import\s+([\s\S]*?)\s+from\s+['"][^'"]+['"]/g)) {
+    for (const name of match[1].replace(/[{},]/g, ' ').trim().split(/\s+/)) bindings[name] = name;
+  }
+  const current = { id: 'current', startDate: dates.format(dates.addDays(new Date(), -40), 'yyyy-MM-dd'), data: [] };
+  const old = { id: 'old', startDate: '2025-12-28', endDate: '2026-01-03', data: [], issues: [{ type: 'duplicate' }] };
+  let back;
+  let navigated;
+  Object.assign(bindings, h.bindings, dates, {
+    es, useLayoutEffect: h.bindings.useEffect,
+    useBackClose: (active, close) => { back = active ? close : undefined; }, isNativeAndroid: () => true,
+    useLocation: () => ({ state: null }), useNavigate: () => (url => { navigated = url; }),
+    useCycleData: () => ({ currentCycle: current, archivedCycles: [old], repairDialogState: {} }),
+    useAuth: () => ({ preferences: {} }), normalizeStoredPreferences: () => ({ showRelationsRow: true }),
+    useToast: () => ({ toast: () => {} }), useFemometer: () => ({ enabled: false }),
+    FERTILITY_SYMBOL_OPTIONS: [{ value: 'none' }], computePeakStatuses: () => ({}),
+    formatCycleTitle: () => 'Fechas del ciclo', formatCycleMeta: () => 'Metadatos',
+    cn: (...v) => v.filter(Boolean).join(' '), buttonVariants: () => '',
+    motion: new Proxy({}, { get: (_, key) => key }),
+  });
+  const { RecordsExperience, RecordsHeader } = await loadFrontend('src/pages/RecordsPage.jsx', bindings, ['RecordsExperience', 'RecordsHeader']);
+  const props = archived ? { cycle: old, topAccessory: 'Volver a mis ciclos' } : {};
+  const render = () => tree(h.render(() => ({ props: { value: RecordsExperience(props) } })));
+  return { render, RecordsHeader, current, old, back: () => back?.(), navigated: () => navigated, cleanup: () => h.cleanup() };
+}
+
+test('Mis registros: ampliar comparte fecha, flechas limitadas, Atrás y ciclos archivados', async () => {
+  for (const archived of [false, true]) {
+    const h = await recordsHarness(archived);
+    let view = h.render();
+    let detail = view.find(n => n.type === 'DayDetail');
+    const initial = detail.props.isoDate;
+    assert.equal(detail.props.displayMode, 'monthly');
+    detail.props.onExpand();
+    view = h.render(); detail = view.find(n => n.type === 'DayDetail');
+    assert.equal(detail.props.displayMode, 'detail'); assert.equal(detail.props.isoDate, initial);
+    assert.equal(detail.props.canNextDay, false);
+    detail.props.onNextDay();
+    assert.equal(h.render().find(n => n.type === 'DayDetail').props.isoDate, initial);
+    detail.props.onPreviousDay();
+    view = h.render(); detail = view.find(n => n.type === 'DayDetail');
+    const previous = dates.format(dates.addDays(dates.parseISO(initial), -1), 'yyyy-MM-dd');
+    assert.equal(detail.props.isoDate, previous);
+    const header = view.find(n => n.type === h.RecordsHeader);
+    const headerNodes = tree(h.RecordsHeader(header.props));
+    assert.ok(headerNodes.find(n => n.props['aria-label'] === 'Modo de visualización de registros'));
+    assert.equal(headerNodes.filter(n => n.type === 'button' && n.props['aria-pressed'] !== undefined).length, 2);
+    if (archived) assert.ok(JSON.stringify(headerNodes).includes('Volver a mis ciclos'));
+    assert.ok(view.find(n => n.type === 'DataIssuesBanner'));
+    h.back();
+    detail = h.render().find(n => n.type === 'DayDetail');
+    assert.equal(detail.props.displayMode, 'monthly'); assert.equal(detail.props.isoDate, previous);
+    if (archived) {
+      for (let i = 0; i < 12; i++) { detail.props.onPreviousDay(); detail = h.render().find(n => n.type === 'DayDetail'); }
+      assert.equal(detail.props.isoDate, h.old.startDate); assert.equal(detail.props.canPreviousDay, false);
+    }
+    h.cleanup();
+  }
+});
+
+test('DayDetail: ampliar integrado y dashboard reutilizan contenido y editores; destino BLE visible', async () => {
+  for (const integrated of [false, true]) {
+    const h = hooks();
+    const source = await readFile('src/components/DayDetail.jsx', 'utf8');
+    const bindings = {};
+    for (const match of source.matchAll(/import\s+([\s\S]*?)\s+from\s+['"][^'"]+['"]/g)) {
+      for (const name of match[1].replace(/[{},]/g, ' ').trim().split(/\s+/)) bindings[name] = name;
+    }
+    Object.assign(bindings, h.bindings, dates, {
+      es, useEffect: () => {}, useBackClose: () => {}, isNativeAndroid: () => false,
+      useReducedMotion: () => true, useAuth: () => ({ preferences: {} }),
+      normalizeStoredPreferences: () => ({ showRelationsRow: true }), computePeakState: () => ({ mode: 'assign' }),
+      cn: (...v) => v.filter(Boolean).join(' '), motion: new Proxy({}, { get: (_, key) => key }),
+      measurementsFromRecord: r => r?.measurements || [],
+    });
+    const { DayDetail } = await loadFrontend('src/components/DayDetail.jsx', bindings, ['DayDetail']);
+    let mode = 'monthly'; let saves = [];
+    const render = () => tree(h.render(() => ({ props: { value: DayDetail({
+      id: 'day-detail-card', isoDate: '2026-11-29', displayMode: mode,
+      onExpand: integrated ? () => { mode = 'detail'; } : undefined,
+      details: { record: { id: 'one', measurementsLoaded: true, measurementsComplete: true, measurements: [] } },
+      onSaveDetails: (iso, values) => saves.push({ iso, values }),
+    }) } })));
+    let view = render();
+    view.find(n => n.props['aria-label'] === 'Ver detalle completo del día').props.onClick();
+    view = render();
+    let full = view.find(n => n.type === 'DayDetailFullScreen');
+    assert.equal(full.props.inline, integrated);
+    assert.equal(full.props.isoDate, '2026-11-29');
+    if (integrated) {
+      assert.equal(full.props.id, 'day-detail-card');
+      assert.equal(view.filter(n => n.props.id === 'day-detail-card').length, 1);
+    }
+    full.props.onObservations();
+    view = render();
+    assert.equal(view.find(n => n.type === 'ObservationsQuickEditSheet').props.open, true);
+    assert.equal(view.find(n => n.type === 'DayDetailFullScreen').props.gesturesDisabled, true);
+    view.find(n => n.type === 'ObservationsQuickEditSheet').props.onSave({ observations: 'Texto completo' });
+    assert.deepEqual(saves, [{ iso: '2026-11-29', values: { observations: 'Texto completo' } }]);
+    view.find(n => n.type === 'ObservationsQuickEditSheet').props.onOpenChange(false);
+    full = render().find(n => n.type === 'DayDetailFullScreen');
+    await full.props.onTemperatures();
+    view = render();
+    assert.equal(view.find(n => n.type === 'TemperatureMeasurementsSheet').props.open, true);
+    view.find(n => n.type === 'TemperatureMeasurementsSheet').props.onOpenChange(false);
+    if (!integrated) {
+      render().find(n => n.type === 'DayDetailFullScreen').props.onClose();
+      assert.equal(render().some(n => n.type === 'DayDetailFullScreen'), false);
+    }
+  }
+});
+
+test('Calendario vuelve al mes de la fecha compartida y avisos quedan fuera del bloque oculto', async () => {
+  const h = await recordsHarness(true);
+  let view = h.render();
+  const container = view.find(n => n.props.onScroll && n.props.ref);
+  const fakeScroll = { style: {}, scrollLeft: 0, clientWidth: 360 };
+  container.props.ref.current = fakeScroll;
+  view.find(n => n.type === 'Calendar').props.onSelect(dates.parseISO('2025-12-31'));
+  view = h.render();
+  view.find(n => n.type === 'DayDetail').props.onExpand();
+  view = h.render();
+  view.find(n => n.type === 'DayDetail').props.onNextDay();
+  view = h.render();
+  assert.equal(view.find(n => n.type === 'DayDetail').props.isoDate, '2026-01-01');
+  assert.equal(view.filter(n => n.props.className?.split(' ').includes('hidden')).some(n => tree(n).some(child => child.type === 'DataIssuesBanner')), false);
+  const header = view.find(n => n.type === h.RecordsHeader);
+  tree(h.RecordsHeader(header.props)).find(n => n.type === 'button' && n.props.children.includes('Calendario')).props.onClick();
+  view = h.render();
+  assert.equal(view.find(n => n.type === 'DayDetail').props.isoDate, '2026-01-01');
+  const months = view.filter(n => n.props['data-calendar-month']);
+  assert.equal(fakeScroll.scrollLeft, months.findIndex(n => n.props['data-calendar-month'] === '2026-01') * 360);
+  assert.ok(view.filter(n => n.type === 'Calendar').every(n => dates.format(n.props.selected, 'yyyy-MM-dd') === '2026-01-01'));
+  h.cleanup();
 });

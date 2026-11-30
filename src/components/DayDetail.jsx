@@ -53,6 +53,8 @@ const DayDetail = ({
   canPreviousDay = false,
   canNextDay = false,
   displayMode = 'monthly',
+  onExpand,
+  showYear = false,
   isProcessing,
 }) => {
   const { preferences } = useAuth();
@@ -436,7 +438,7 @@ const footerIconButtonClass =
   // Tarjeta compacta pero más alta, usando el espacio disponible
   return (
   <>
-  <div id={id} className={cn('w-full rounded-3xl border border-rose-200/70 bg-white p-4 shadow-[0_3px_10px_rgba(216,92,112,0.04)] sm:p-5', displayMode === 'detail' && 'hidden')}>
+  <div id={displayMode === 'detail' ? undefined : id} className={cn('w-full rounded-3xl border border-rose-200/70 bg-white p-4 shadow-[0_3px_10px_rgba(216,92,112,0.04)] sm:p-5', displayMode === 'detail' && 'hidden')}>
       {/* Cabecera: fecha + día ciclo + badge pico | botón pico + símbolo */}
 <div className="flex items-center gap-2.5">
   <div className="min-w-0 flex-1">
@@ -485,7 +487,7 @@ const footerIconButtonClass =
     </button>
     <button
       type="button"
-      onClick={() => setFullOpen(true)}
+      onClick={() => onExpand ? onExpand() : setFullOpen(true)}
       aria-label="Ver detalle completo del día"
       title="Ver detalle completo"
       className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-subtitulo hover:bg-rose-50 focus-visible:ring-2 focus-visible:ring-rose-200"
@@ -747,7 +749,10 @@ const footerIconButtonClass =
     </div>
     {(fullOpen || displayMode === 'detail') && <DayDetailFullScreen
       inline={displayMode === 'detail'}
+      id={displayMode === 'detail' ? id : undefined}
+      gesturesDisabled={temperaturesOpen || Boolean(mucusField) || observationsOpen || symbolOpen || isProcessing}
       isoDate={isoDate}
+      showYear={showYear}
       formattedDate={formattedDate}
       cycleDay={cycleDay}
       details={details}

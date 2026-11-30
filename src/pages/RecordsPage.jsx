@@ -1,3 +1,5 @@
+import useBackClose from '@/hooks/useBackClose';
+import { isNativeAndroid } from '@/lib/androidRuntime';
 import { loadFormMeasurements } from '@/lib/loadFormMeasurements';
 import { measurementPayloadForRecord, loadRecordMeasurements } from '@/lib/temperatureMeasurements';
 import { useFemometer } from '@/contexts/FemometerContext';
@@ -21,7 +23,7 @@ import { ToastAction } from '@/components/ui/toast';
 import { HeaderIconButtonPrimary } from '@/components/HeaderIconButton';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Baby, ChevronLeft, ChevronRight, Edit, EllipsisVertical, Plus, ClipboardList, Heart, Loader2 } from 'lucide-react';
+import { CalendarDays, Baby, ChevronLeft, ChevronRight, Edit, EllipsisVertical, Plus, ClipboardList, Heart, Loader2 } from 'lucide-react';
 import NewCycleDialog from '@/components/NewCycleDialog';
 import {
   format,
@@ -62,6 +64,8 @@ const RecordsHeader = ({
   meta,
   isCurrentCycle,
   topAccessory,
+  recordsViewMode,
+  onViewChange,
   onEditDates,
   onOpenCycleOptions,
   onAddRecord,
@@ -102,7 +106,9 @@ const renderCycleNavButton = (direction, targetCycle) => {
 
   return (
   <div className="px-4 pt-2">
-    <div className="relative overflow-hidden rounded-3xl bg-fertiliapp-fuerte px-4 pb-3 pt-2.5 text-white shadow-[0_8px_18px_rgba(216,92,112,0.14)]">
+    {topAccessory && <div className="mb-1">{topAccessory}</div>}
+    <div className="overflow-hidden rounded-2xl shadow-sm">
+    <div className="relative bg-fertiliapp-fuerte px-4 pb-3 pt-2.5 text-white">
     {showCycleOptionsButton && (
       <HeaderIconButtonPrimary
         type="button"
@@ -176,6 +182,15 @@ const renderCycleNavButton = (direction, targetCycle) => {
         )}
       </div>
     )}
+    </div>
+    <div role="group" aria-label="Modo de visualización de registros" className="grid grid-cols-2 bg-white">
+      {[{ value: 'monthly', label: 'Calendario', Icon: CalendarDays }, { value: 'detail', label: 'Detalle', Icon: ClipboardList }].map(({ value, label, Icon }) => (
+        <button key={value} type="button" aria-pressed={recordsViewMode === value} onClick={() => onViewChange(value)}
+          className={cn('flex min-h-11 items-center justify-center gap-2 border-b-2 text-[13px] font-semibold focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-400', recordsViewMode === value ? 'border-fertiliapp-fuerte text-fertiliapp-fuerte' : 'border-transparent text-slate-500')}>
+          <Icon className="h-4 w-4" aria-hidden="true" />{label}
+        </button>
+      ))}
+    </div>
     </div>
   </div>
 );
@@ -352,6 +367,7 @@ export const RecordsExperience = ({
 );
   // Misma fecha seleccionada en ambos modos; solo cambia la presentación.
   const [recordsViewMode, setRecordsViewMode] = useState('monthly');
+  useBackClose(isNativeAndroid() && recordsViewMode === 'detail', () => setRecordsViewMode('monthly'));
   const [visibleCalendarMonthIndex, setVisibleCalendarMonthIndex] = useState(0);
   const [cycleNavigationTransition, setCycleNavigationTransition] = useState(null);
   const [defaultFormIsoDate, setDefaultFormIsoDate] = useState(null);
@@ -1824,6 +1840,8 @@ const handleNextCalendarMonth = useCallback(() => {
       meta={resolvedHeaderMeta}
       isCurrentCycle={isCurrentCycle}
       topAccessory={resolvedTopAccessory}
+      recordsViewMode={recordsViewMode}
+      onViewChange={setRecordsViewMode}
       onEditDates={toggleStartDateEditor}
       onOpenCycleOptions={handleOpenCycleOptions}
       onAddRecord={handleOpenAddRecord}
@@ -1838,37 +1856,11 @@ const handleNextCalendarMonth = useCallback(() => {
   </div>
 </div>
 
-        <div className="flex w-full items-center justify-center pb-0.5 pt-0.5">
-          <div
-            role="group"
-            aria-label="Modo de visualización de registros"
-            className="inline-flex items-center gap-0.5 rounded-full border border-rose-200/80 bg-rose-100/70 p-[3px] shadow-[0_2px_8px_rgba(216,92,112,0.05)]"
-          >
-            {[
-              { value: 'monthly', label: 'Mensual' },
-              { value: 'detail', label: 'Detalle' },
-            ].map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={recordsViewMode === value}
-                onClick={() => setRecordsViewMode(value)}
-                className={cn(
-                  'min-h-9 min-w-[94px] rounded-full px-5 py-1.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fertiliapp-fuerte focus-visible:ring-offset-2',
-                  recordsViewMode === value
-                    ? 'bg-fertiliapp-fuerte text-white shadow-sm'
-                    : 'text-fertiliapp-fuerte hover:bg-white/70'
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <DataIssuesBanner issues={cycle?.issues} onReview={() => openDataRepairDialog?.(cycle?.id)} />
 
         <div className={cn('relative mx-auto w-full max-w-lg overflow-visible rounded-2xl p-1.5 sm:p-2', recordsViewMode !== 'monthly' && 'hidden')}>
           <div className="space-y-1.5 relative z-10">
-            <DataIssuesBanner issues={cycle?.issues} onReview={() => openDataRepairDialog?.(cycle?.id)} />
+
 
             <AnimatePresence initial={false}>
               {isCalendarOpen && recordsViewMode === 'monthly' && (
@@ -1978,6 +1970,8 @@ const handleNextCalendarMonth = useCallback(() => {
               id={ble.enabled && !ble.preview ? 'day-detail-card' : undefined}
               isoDate={selectedDate}
               displayMode={recordsViewMode}
+              showYear={!isCurrentCycle}
+              onExpand={() => setRecordsViewMode('detail')}
               cycleDay={selectedDayData?.cycleDay ?? null}
               details={selectedDayDetails}
               peakStatus={selectedPeakStatus}

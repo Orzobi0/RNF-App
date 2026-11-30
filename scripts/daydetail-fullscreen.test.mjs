@@ -67,3 +67,65 @@ test('DayDetail grande: los dos JSX y el componente base se pueden analizar', as
     await transform(content, { loader:'jsx' });
   }
 });
+
+async function renderDetail(props = {}, environment = {}) {
+  const { DayDetailFullScreen } = await loadFrontend('src/components/DayDetailFullScreen.jsx', {
+    ...hooks().bindings, useEffect: () => {}, createPortal: child => child,
+    document: { body: {}, querySelector: () => environment.dialog || null },
+    window: { innerWidth: 390, getSelection: () => ({ toString: () => environment.selection || '' }) },
+    cn: (...v) => v.filter(Boolean).join(' '),
+    measurementDisplay: m => `${m.use_corrected ? m.temperature_corrected : m.temperature} °C`,
+    measurementsFromRecord: r => r?.measurements || [], PeakModeButton: 'PeakModeButton',
+    ...Object.fromEntries(iconNames.map(name => [name, name])),
+  }, ['DayDetailFullScreen'], s => s.replace('export default function DayDetailFullScreen', 'function DayDetailFullScreen'));
+  return nodes(DayDetailFullScreen({ inline: true, isoDate: '2025-12-31', details: {}, measurementCount: 0, ...props }));
+}
+const textOf = value => Array.isArray(value) ? value.map(textOf).join(' ') : value?.props ? textOf(value.props.children) : typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+
+test('Detalle integrado: día vacío, año, textos completos, preferencias y totales honestos', async () => {
+  const long = 'Observación extensa '.repeat(60) + '\nSegunda línea';
+  const empty = await renderDetail({ details: { observationsText: long }, measurementCount: -1 });
+  assert.equal(empty.some(n => n.type === 'h1'), false);
+  assert.ok(empty.some(n => n.props['aria-label'] === 'Añadir registro'));
+  assert.equal(empty.some(n => n.props['aria-label'] === 'Eliminar registro'), false);
+  assert.equal(empty.some(n => n.props['aria-label'] === 'Sin relaciones'), false);
+  assert.ok(textOf(empty).includes(long));
+  assert.ok(textOf(empty).includes('2025'));
+  assert.ok(textOf(empty).includes('Total de mediciones no disponible'));
+  const filled = await renderDetail({ hasPersistedRecord: true, showRelations: true, hasRelations: true,
+    record: { ignored: true, measurements: [{ selected: true, use_corrected: true, temperature_corrected: 36.8, time_corrected: '08:00' }] }, measurementCount: 2 });
+  assert.ok(textOf(filled).includes('36.8 °C'));
+  assert.ok(textOf(filled).includes('08:00'));
+  assert.ok(textOf(filled).includes('Valor corregido seleccionado'));
+  assert.ok(textOf(filled).includes('Despreciada'));
+  assert.ok(textOf(filled).includes('2 mediciones registradas'));
+  assert.ok(filled.some(n => n.props['aria-label'] === 'Hubo relaciones'));
+  assert.ok(filled.some(n => n.props['aria-label'] === 'Eliminar registro'));
+});
+
+test('Gestos reales del componente: direcciones, límites, scroll, controles, selección y editores', async () => {
+  const environment = {};
+  const calls = [];
+  const view = await renderDetail({ canPrevious: true, canNext: true, onPrevious: () => calls.push(-1), onNext: () => calls.push(1) }, environment);
+  const handlers = view.find(n => n.props.onPointerDown).props;
+  const event = (x, y = 100, extra = {}) => ({ pointerType: 'touch', isPrimary: true, pointerId: 1, clientX: x, clientY: y, timeStamp: 0, target: { closest: () => null }, ...extra });
+  const swipe = (start, end) => { handlers.onPointerDown(start); handlers.onPointerMove(end); handlers.onPointerUp(end); };
+  swipe(event(250), event(100)); swipe(event(100), event(250));
+  assert.deepEqual(calls, [1, -1]);
+  for (const [start, end] of [
+    [event(250), event(220)], [event(250), event(100, 300)], [event(10), event(150)],
+    [event(380), event(100)], [event(250, 100, { pointerType: 'mouse' }), event(100)],
+    [event(250, 100, { isPrimary: false }), event(100)],
+    [event(250, 100, { target: { closest: () => ({}) } }), event(100)],
+    [event(250), event(100, 100, { timeStamp: 1000 })],
+  ]) swipe(start, end);
+  handlers.onPointerDown(event(250)); handlers.onPointerCancel(); handlers.onPointerUp(event(100));
+  environment.dialog = true; swipe(event(250), event(100)); environment.dialog = false;
+  environment.selection = 'texto'; swipe(event(250), event(100));
+  assert.deepEqual(calls, [1, -1]);
+  for (const props of [{ canNext: false, canPrevious: false }, { canNext: true, canPrevious: true, gesturesDisabled: true }]) {
+    const blocked = (await renderDetail({ ...props, onNext: () => calls.push(1), onPrevious: () => calls.push(-1) })).find(n => n.props.onPointerDown).props;
+    for (const [a,b] of [[250,100],[100,250]]) { blocked.onPointerDown(event(a)); blocked.onPointerUp(event(b)); }
+  }
+  assert.deepEqual(calls, [1, -1]);
+});

@@ -52,3 +52,13 @@ Referencia de diseño para implementar: [Tutorial Android](diseno/Tutorial_Andro
 
 - [ ] Valorar iOS con Capacitor/Xcode/Core Bluetooth, permisos y TestFlight, sin comprometer el calendario Android ni sustituir la PWA.
 - [ ] Valorar automatizar builds AAB firmados y publicación en canales de prueba, con aprobación humana de lanzamiento y secretos protegidos.
+
+
+## Mis registros — rediseño nov26 (30/11/2026)
+
+- Implementado según `docs/diseno/Mis_registros_rediseño.html`: cabecera bicolor, Calendario/Detalle, fecha compartida, ampliación integrada, contenido reutilizado en dashboard, gestos y retorno Android, avisos visibles y retorno de archivados.
+- Validación automática: 208 pruebas dirigidas correctas; `npm run check:staging`, `npm run test:staging` (200 pruebas) y `npm run build:staging` correctos.
+- Pruebas automatizadas de componentes y callbacks: fecha compartida y mes al volver, límites actuales/archivados, ampliación y cierre independiente, destino Bluetooth visible, editores compartidos, días vacíos, texto largo, corrección/desprecio, totales no disponibles y exclusiones de gestos. Estas pruebas no sustituyen la validación visual ni el puente nativo.
+- [ ] **Revisión visual y autenticada local pendiente:** 320, 360, 390 y 430 px; comparar con maqueta, textos largos, año en archivados, zoom/fuentes grandes, sin solapamientos y misma navegación inferior. El navegador no pudo acceder al servidor Vite aislado; el permiso para iniciarlo fuera del aislamiento fue rechazado. No se usaron ni expusieron credenciales.
+- [ ] **Validación física Android pendiente:** izquierda/derecha en ambos límites, scroll vertical, selección de texto, multitáctil y bordes del sistema; movimiento reducido; Atrás cierra primero teclado/editores/diálogos y después vuelve de Detalle a Calendario, conservando fecha y mes. Comprobar dashboard y retorno al origen, edición/guardado, ciclos archivados, avisos de inconsistencias y salto desde avisos Bluetooth en ambas vistas.
+- No se ha realizado commit, merge, deploy, Capacitor sync ni build Android.
