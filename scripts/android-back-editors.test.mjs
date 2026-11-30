@@ -176,7 +176,7 @@ test('Browser Back closes one layer, preserves router state and removes the sole
 });
 
 test('All changed UI modules parse without building Android or web', async () => {
-  for (const file of ['App','components/AndroidBackNavigation','components/DayDetail','components/ObservationsQuickEditSheet','components/MucusQuickEditSheet','components/TemperatureMeasurementsSheet','pages/AuthPage']) {
+  for (const file of ['App','components/AndroidBackNavigation','components/DayDetail','components/ObservationsQuickEditSheet','components/MucusQuickEditSheet','components/TemperatureMeasurementsSheet','components/DiscardChangesDialog','pages/AuthPage']) {
     await transform(await readFile(`src/${file}.jsx`, 'utf8'), { loader: 'jsx' });
   }
 });
@@ -187,27 +187,38 @@ function nodes(value, result = []) {
   return result;
 }
 for (const kind of ['Observations', 'Mucus']) test(`${kind}: Android keeps dirty draft on refused Back, blocks closing during save, retains failure`, async () => {
-  const h = hooks(); const closes = []; let accept = false, back, finish, rejectSave;
+  const h = hooks(); const closes = []; let back, rejectSave;
   const initialValues = kind === 'Observations' ? { observations: 'original' } : { mucusSensation: 'original', mucusAppearance: '' };
   const { Sheet } = await loadFrontend(`src/components/${kind}QuickEditSheet.jsx`, {
     ...h.bindings, useLayoutEffect: h.bindings.useEffect,
     useAndroidEditor: () => ({ android: true, style: { top: 0, height: 500 } }),
-    useBackClose: (active, fn) => { back = fn; }, allowDiscard: changed => !changed || accept,
+    useBackClose: (active, fn) => { back = fn; },
+    DiscardChangesDialog: 'DiscardChangesDialog',
     Dialog: Object.fromEntries(['Root','Portal','Overlay','Content','Title','Description','Close'].map(k => [k, k])),
     Button: 'Button', Textarea: 'Textarea', FileText: 'FileText', Edit3: 'Edit3', X: 'X', Circle: 'Circle', Droplets: 'Droplets',
     format: () => 'date', parseISO: value => value, es: {}, window: {},
   }, ['Sheet'], s => s.replace(`export default function ${kind}QuickEditSheet`, 'function Sheet'));
-  const props = { open: true, isoDate: '2026-11-27', initialValues, onOpenChange: v => closes.push(v), onSave: () => new Promise((resolve, reject) => { finish = resolve; rejectSave = reject; }) };
+  const props = { open: true, isoDate: '2026-11-27', initialValues, onOpenChange: v => closes.push(v), onSave: () => new Promise((resolve, reject) => { rejectSave = reject; }) };
   const render = () => h.render(() => ({ props: { value: Sheet(props) } }));
   render(); let tree = render();
   nodes(tree).find(n => n.props.id?.startsWith('quick-')).props.onChange({ target: { value: 'draft' } });
-  tree = render(); back(); assert.deepEqual(closes, []);
+  tree = render(); back(); tree = render();
+  assert.deepEqual(closes, []);
+  let confirmation = nodes(tree).find(n => n.type === 'DiscardChangesDialog');
+  assert.equal(confirmation.props.open, true);
+  confirmation.props.onOpenChange(false); // Seguir editando: conserva el borrador.
+  tree = render();
+  assert.equal(nodes(tree).find(n => n.props.id?.startsWith('quick-')).props.value, 'draft');
   const save = nodes(tree).find(n => n.type === 'Button' && n.props.children.includes('Guardar'));
   const pending = save.props.onClick(); back(); assert.deepEqual(closes, []);
   rejectSave(Error('offline')); await pending; tree = render();
   assert.ok(nodes(tree).some(n => n.props.role === 'alert'));
   assert.equal(nodes(tree).find(n => n.props.id?.startsWith('quick-')).props.value, 'draft');
-  accept = true; back(); assert.deepEqual(closes, [false]); h.cleanup();
+  back(); tree = render();
+  confirmation = nodes(tree).find(n => n.type === 'DiscardChangesDialog');
+  assert.equal(confirmation.props.open, true);
+  confirmation.props.onDiscard(); // Descartar: ahora sí cierra el editor.
+  assert.deepEqual(closes, [false]); h.cleanup();
 });
 
 test('Temperature editor: correction keeps original/BLE rows, Back guards draft and pending saves', async () => {
