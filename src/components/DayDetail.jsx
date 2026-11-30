@@ -346,48 +346,48 @@ if (peakStatus) {
 
   // Base para celdas tactiles neutras con acento discreto.
 const detailCellCompactClass =
-  'relative flex items-center gap-2.5 overflow-hidden rounded-2xl border border-rose-100/70 bg-white px-3 py-2 text-sm min-h-[2.75rem] shadow-none transition-colors hover:bg-rose-50/30 active:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fertiliapp-suave';
+  'relative flex items-center gap-2.5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-3 py-2 text-sm min-h-[2.75rem] shadow-none transition-colors hover:bg-slate-50/70 active:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fertiliapp-suave';
 
 const detailCellMultilineClass =
-  'relative flex gap-2.5 overflow-hidden rounded-2xl border border-rose-100/70 bg-white px-3 py-2 text-sm min-h-[2.75rem] shadow-none transition-colors hover:bg-rose-50/30 active:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fertiliapp-suave';
+  'relative flex gap-2.5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-3 py-2 text-sm min-h-[2.75rem] shadow-none transition-colors hover:bg-slate-50/70 active:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fertiliapp-suave';
 
 const detailAccentClass =
-  'pointer-events-none absolute bottom-2 left-0 top-2 w-1 rounded-r-full';
+  'pointer-events-none absolute bottom-2 left-0 top-2 w-[3px] rounded-r-full';
 
 const detailCellStyles = {
   temperature: {
-    accent: details?.hasTemperature ? 'bg-temp opacity-90' : 'bg-temp opacity-25',
+    accent: details?.hasTemperature ? 'bg-temp opacity-65' : 'bg-temp opacity-20',
     icon: details?.hasTemperature ? 'text-temp opacity-100' : 'text-temp opacity-35',
     value: details?.hasTemperature ? 'text-titulo' : 'text-suave',
   },
   time: {
-    accent: hasTimeValue ? 'bg-secundario opacity-70' : 'bg-slate-300 opacity-35',
+    accent: hasTimeValue ? 'bg-secundario opacity-55' : 'bg-slate-300 opacity-20',
     icon: hasTimeValue ? 'text-secundario-fuerte opacity-80' : 'text-slate-400 opacity-45',
     value: hasTimeValue ? 'text-subtitulo' : 'text-suave',
   },
   sensation: {
-    accent: details?.hasMucusSensation ? 'bg-sensacion opacity-85' : 'bg-sensacion opacity-25',
+    accent: details?.hasMucusSensation ? 'bg-sensacion opacity-65' : 'bg-sensacion opacity-20',
     icon: details?.hasMucusSensation ? 'text-sensacion opacity-100' : 'text-sensacion opacity-35',
     value: details?.hasMucusSensation ? 'text-titulo' : 'text-suave',
   },
   appearance: {
-    accent: details?.hasMucusAppearance ? 'bg-apariencia opacity-85' : 'bg-apariencia opacity-25',
+    accent: details?.hasMucusAppearance ? 'bg-apariencia opacity-65' : 'bg-apariencia opacity-20',
     icon: details?.hasMucusAppearance ? 'text-apariencia opacity-100' : 'text-apariencia opacity-35',
     value: details?.hasMucusAppearance ? 'text-titulo' : 'text-suave',
   },
   observations: {
-    accent: observationsRaw ? 'bg-observaciones opacity-85' : 'bg-observaciones opacity-25',
+    accent: observationsRaw ? 'bg-observaciones opacity-65' : 'bg-observaciones opacity-20',
     icon: observationsRaw ? 'text-observaciones opacity-100' : 'text-observaciones opacity-35',
     value: observationsRaw ? 'text-titulo' : 'text-suave',
   },
 };
 
 const footerIconButtonClass =
-  'flex h-9 w-9 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200';
+  'flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200';
 
   // Tarjeta compacta pero más alta, usando el espacio disponible
   return (
-  <div id={id} className="w-full rounded-3xl border border-rose-300/60 bg-white p-4 shadow-[0_8px_18px_rgba(216,92,112,0.08)] sm:p-5">
+  <div id={id} className="w-full rounded-3xl border border-rose-200/70 bg-white p-4 shadow-[0_3px_10px_rgba(216,92,112,0.04)] sm:p-5">
       {/* Cabecera: fecha + día ciclo + badge pico | botón pico + símbolo */}
 <div className="flex items-center gap-2.5">
   <div className="min-w-0 flex-1">
@@ -399,7 +399,7 @@ const footerIconButtonClass =
 
       {peakIndicatorLabel && (
         <span
-  className="inline-flex h-6 shrink-0 items-center rounded-full border border-rose-300 bg-gradient-to-r from-rose-50 to-pink-50 px-2 text-[10px] font-semibold leading-none text-rose-700 shadow-sm shadow-rose-100"
+  className="inline-flex h-6 shrink-0 items-center rounded-lg border border-rose-200/80 bg-rose-50/80 px-1.5 text-[10px] font-semibold leading-none text-rose-700 shadow-none"
 >
   {peakIndicatorLabel}
 </span>
@@ -448,7 +448,7 @@ const footerIconButtonClass =
 </div>
 
       {/* Cuerpo: 3 filas, más grandes y estructuradas */}
-      <div className="mt-4 space-y-3">
+      <div className="mt-3 space-y-2.5">
         <TemperatureMeasurementTrigger
           measurements={temperaturesOpen && !temperaturesLoading && !temperaturesError ? temperatureMeasurements : measurementsFromRecord(persistedRecord)}
           ignored={persistedRecord?.ignored} disabled={isProcessing}
@@ -480,7 +480,7 @@ const footerIconButtonClass =
           onOpenForm={(values) => onEdit({ ...persistedRecord, id: persistedRecord?.id || `placeholder-${isoDate}`, isoDate, ...values }, 'moco', mucusField)} />
 
         {/* Fila 2: moco */}
-        <div className={cn('grid gap-3', expandMucusRows ? 'grid-cols-1' : 'grid-cols-2')}>
+        <div className={cn('grid gap-2', expandMucusRows ? 'grid-cols-1' : 'grid-cols-2')}>
           <motion.button
   {...textLayoutProps}
   style={{ borderRadius: 16 }}

@@ -45,7 +45,6 @@ function CompactTextarea({ inputRef, value, ...props }) {
   return <Textarea {...props} ref={inputRef} value={value} rows={1} />;
 }
 
-
 export default function MucusQuickEditSheet({
   open, onOpenChange, isoDate, initialValues, initialField = 'mucusSensation',
   onSave, onOpenForm,
@@ -133,42 +132,44 @@ export default function MucusQuickEditSheet({
         onInteractOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => { if (saving.current) event.preventDefault(); }}
         onOpenAutoFocus={(event) => {
-  event.preventDefault();
-  (initialField === 'mucusAppearance'
-    ? appearanceRef
-    : sensationRef).current?.focus();
-}}>
+          event.preventDefault();
+          (initialField === 'mucusAppearance' ? appearanceRef : sensationRef).current?.focus();
+        }}>
         <div className="flex shrink-0 items-start justify-between gap-2 px-5 py-4">
           {android && <Button type="button" variant="ghost" disabled={busy} onClick={requestClose}>Volver</Button>}
           <div>
-            <Dialog.Title className="text-xl font-semibold text-subtitulo">Moco cervical</Dialog.Title>
-            <Dialog.Description className="text-sm text-suave">{isoDate ? format(parseISO(isoDate), "d 'de' MMMM", { locale: es }) : ''}</Dialog.Description>
+            <Dialog.Title className="text-xl font-semibold text-[#386364]">Moco cervical</Dialog.Title>
+            <Dialog.Description className="text-sm text-subtitulo">{isoDate ? format(parseISO(isoDate), "d 'de' MMMM", { locale: es }) : ''}</Dialog.Description>
           </div>
           <div className="flex">
             {onOpenForm && <button type="button" disabled={busy} onClick={() => submit(true)} aria-label="Abrir formulario completo" title="Abrir formulario completo" className="flex h-11 w-11 items-center justify-center rounded-full text-subtitulo hover:bg-rose-50"><Edit3 className="h-5 w-5" /></button>}
             <Dialog.Close asChild><button type="button" disabled={busy} aria-label="Cerrar moco cervical" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-rose-50"><X className="h-5 w-5" /></button></Dialog.Close>
           </div>
         </div>
-        <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-4 pb-3">
+        <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain px-5 pb-3 pt-1">
           {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-          <div className="rounded-3xl border border-sensacion bg-white/85 p-3 shadow-sm">
-            <label htmlFor="quick-mucus-sensation" className="mb-2 flex items-center gap-1 text-sm font-semibold text-subtitulo"><Droplets className="h-4 w-4 text-sensacion" />Sensación</label>
+          <div className="relative pl-4">
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-1 left-0 top-1 w-[3px] rounded-full bg-sensacion opacity-60" />
+            <label htmlFor="quick-mucus-sensation" className="mb-1 flex items-center gap-1.5 text-[14px] font-semibold text-[#337E99]"><Droplets className="h-4 w-4 text-sensacion" aria-hidden="true" />Sensación</label>
             <CompactTextarea inputRef={sensationRef} id="quick-mucus-sensation" disabled={busy} value={draft.mucusSensation} enterKeyHint="next"
+              placeholder="Introducir…"
               onChange={(event) => setDraft({ ...draft, mucusSensation: event.target.value })}
               onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); appearanceRef.current?.focus(); } }}
-              className="h-10 min-h-10 resize-none overflow-x-hidden overflow-y-auto break-words rounded-[20px] border-slate-200/70 bg-white text-base leading-6 font-semibold text-slate-700 shadow-sm focus:border-sensacion focus:ring-2 focus:ring-sensacion focus-visible:ring-sensacion" />
+              className="h-10 min-h-10 w-full resize-none overflow-x-hidden overflow-y-auto break-words rounded-none border-0 border-b border-slate-300 bg-transparent px-0 py-1 text-[16px] font-medium leading-6 text-slate-700 shadow-none placeholder:text-slate-400 focus:border-sensacion focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-none" />
           </div>
-          <div className="rounded-3xl border border-apariencia bg-white/85 p-3 shadow-sm">
-            <label htmlFor="quick-mucus-appearance" className="mb-2 flex items-center gap-1 text-sm font-semibold text-subtitulo"><Circle className="h-4 w-4 text-apariencia" />Apariencia</label>
+          <div className="relative pl-4">
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-1 left-0 top-1 w-[3px] rounded-full bg-apariencia opacity-60" />
+            <label htmlFor="quick-mucus-appearance" className="mb-1 flex items-center gap-1.5 text-[14px] font-semibold text-[#398469]"><Circle className="h-4 w-4 text-apariencia" aria-hidden="true" />Apariencia</label>
             <CompactTextarea inputRef={appearanceRef} id="quick-mucus-appearance" disabled={busy} value={draft.mucusAppearance} enterKeyHint="done"
+              placeholder="Introducir…"
               onChange={(event) => setDraft({ ...draft, mucusAppearance: event.target.value })}
               onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.blur(); } }}
-              className="h-10 min-h-10 resize-none overflow-x-hidden overflow-y-auto break-words rounded-[20px] border-slate-200/70 bg-white text-base leading-6 font-semibold text-slate-700 shadow-sm focus:border-apariencia focus:ring-2 focus:ring-apariencia focus-visible:ring-apariencia" />
+              className="h-10 min-h-10 w-full resize-none overflow-x-hidden overflow-y-auto break-words rounded-none border-0 border-b border-slate-300 bg-transparent px-0 py-1 text-[16px] font-medium leading-6 text-slate-700 shadow-none placeholder:text-slate-400 focus:border-apariencia focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-none" />
           </div>
         </div>
-        <div className="flex shrink-0 gap-2 px-4 pt-2">
-          <Button type="button" variant="outline" disabled={busy} className="flex-1 rounded-full" onClick={requestClose}>Cancelar</Button>
-          <Button type="button" disabled={busy} className="flex-1 rounded-full bg-ok text-white hover:bg-ok-fuerte" onClick={() => submit()}>{busy ? 'Guardando…' : 'Guardar'}</Button>
+        <div className="flex shrink-0 gap-2 border-t border-slate-100 px-4 pt-3">
+          <Button type="button" variant="outline" disabled={busy} className="flex-1 rounded-xl" onClick={requestClose}>Cancelar</Button>
+          <Button type="button" disabled={busy} className="flex-1 rounded-xl bg-ok text-white hover:bg-ok-fuerte" onClick={() => submit()}>{busy ? 'Guardando…' : 'Guardar'}</Button>
         </div>
       </Dialog.Content>
     </Dialog.Portal>

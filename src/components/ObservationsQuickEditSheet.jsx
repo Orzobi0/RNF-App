@@ -45,7 +45,6 @@ function CompactTextarea({ inputRef, value, ...props }) {
   return <Textarea {...props} ref={inputRef} value={value} rows={1} />;
 }
 
-
 export default function ObservationsQuickEditSheet({
   open, onOpenChange, isoDate, initialValues,
   onSave, onOpenForm,
@@ -135,26 +134,28 @@ export default function ObservationsQuickEditSheet({
         <div className="flex shrink-0 items-start justify-between gap-2 px-5 py-4">
           {android && <Button type="button" variant="ghost" disabled={busy} onClick={requestClose}>Volver</Button>}
           <div>
-            <Dialog.Title className="text-xl font-semibold text-subtitulo">Observaciones</Dialog.Title>
-            <Dialog.Description className="text-sm text-suave">{isoDate ? format(parseISO(isoDate), "d 'de' MMMM", { locale: es }) : ''}</Dialog.Description>
+            <Dialog.Title className="text-xl font-semibold text-[#765288]">Observaciones</Dialog.Title>
+            <Dialog.Description className="text-sm text-subtitulo">{isoDate ? format(parseISO(isoDate), "d 'de' MMMM", { locale: es }) : ''}</Dialog.Description>
           </div>
           <div className="flex">
             {onOpenForm && <button type="button" disabled={busy} onClick={() => submit(true)} aria-label="Abrir formulario completo" title="Abrir formulario completo" className="flex h-11 w-11 items-center justify-center rounded-full text-subtitulo hover:bg-rose-50"><Edit3 className="h-5 w-5" /></button>}
             <Dialog.Close asChild><button type="button" disabled={busy} aria-label="Cerrar observaciones" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-rose-50"><X className="h-5 w-5" /></button></Dialog.Close>
           </div>
         </div>
-        <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-4 pb-3">
+        <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-5 pb-3 pt-1">
           {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-          <div className="rounded-3xl border border-observaciones bg-white p-3 shadow-sm">
-            <label htmlFor="quick-observations" className="mb-2 flex items-center gap-1 text-sm font-semibold text-subtitulo"><FileText className="h-4 w-4 text-observaciones" />Observaciones</label>
+          <div className="relative pl-4">
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-1 left-0 top-1 w-[3px] rounded-full bg-observaciones opacity-60" />
+            <label htmlFor="quick-observations" className="mb-1 flex items-center gap-1.5 text-[14px] font-semibold text-[#765288]"><FileText className="h-4 w-4 text-observaciones" aria-hidden="true" />Observaciones</label>
             <CompactTextarea inputRef={inputRef} id="quick-observations" disabled={busy} value={draft.observations}
+              placeholder="Escribe una observación…"
               onChange={(event) => setDraft({ observations: event.target.value })}
-              className="h-10 min-h-10 resize-none overflow-x-hidden overflow-y-auto break-words bg-white text-base leading-6 text-slate-700 focus:border-observaciones focus:ring-2 focus:ring-observaciones focus-visible:ring-observaciones" />
+              className="h-10 min-h-10 w-full resize-none overflow-x-hidden overflow-y-auto break-words rounded-none border-0 border-b border-slate-300 bg-transparent px-0 py-1 text-[16px] leading-6 text-slate-700 shadow-none placeholder:text-slate-400 focus:border-observaciones focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-none" />
           </div>
         </div>
-        <div className="flex shrink-0 gap-2 px-4 pt-2">
-          <Button type="button" variant="outline" disabled={busy} className="flex-1 rounded-full" onClick={requestClose}>Cancelar</Button>
-          <Button type="button" disabled={busy} className="flex-1 rounded-full bg-ok text-white hover:bg-ok-fuerte" onClick={() => submit()}>{busy ? 'Guardando…' : 'Guardar'}</Button>
+        <div className="flex shrink-0 gap-2 border-t border-slate-100 px-4 pt-3">
+          <Button type="button" variant="outline" disabled={busy} className="flex-1 rounded-xl" onClick={requestClose}>Cancelar</Button>
+          <Button type="button" disabled={busy} className="flex-1 rounded-xl bg-ok text-white hover:bg-ok-fuerte" onClick={() => submit()}>{busy ? 'Guardando…' : 'Guardar'}</Button>
         </div>
       </Dialog.Content>
     </Dialog.Portal>
