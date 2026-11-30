@@ -777,6 +777,23 @@ const seamGateEndY = center + seamGateOuterRadius * Math.sin(seamAngle);
   setActivePoint(targetRecord);
 }, [currentPeakIsoDate, resolvedActivePoint]);
 
+// Navegación por días consecutivos de este ciclo sin abrir fechas futuras.
+const changeExpandedDetailDay = useCallback((step) => {
+  if (!resolvedActivePoint?.isoDate || !cycleStartDate) return;
+  const targetDate = addDays(parseISO(resolvedActivePoint.isoDate), step);
+  const targetDay = differenceInDays(targetDate, cycleStartDate) + 1;
+  if (!Number.isFinite(targetDay) || targetDay < 1 || targetDay > cycleData.currentDay) return;
+  const iso = format(targetDate, 'yyyy-MM-dd');
+  const record = recordsByDay.get(targetDay) ?? null;
+  handleDotClick({
+    day: targetDay,
+    isoDate: iso,
+    record,
+    canShowPlaceholder: !record,
+    peakStatus: peakStatuses[iso] || null,
+  }, { stopPropagation() {} });
+}, [resolvedActivePoint?.isoDate, cycleStartDate, cycleData.currentDay, recordsByDay, handleDotClick, peakStatuses]);
+
 const handleDotPointerDown = useCallback(
   (event) => {
     suppressDotClickRef.current = false;
@@ -1873,6 +1890,10 @@ className="
       peakStatuses[resolvedActivePoint.isoDate] === 'P'
     )}
     onClose={() => setActivePoint(null)}
+    canPreviousDay={Boolean(cycleStartDate && resolvedActivePoint?.isoDate && differenceInDays(parseISO(resolvedActivePoint.isoDate), cycleStartDate) > 0)}
+    canNextDay={Boolean(cycleStartDate && resolvedActivePoint?.isoDate && differenceInDays(parseISO(resolvedActivePoint.isoDate), cycleStartDate) + 1 < cycleData.currentDay)}
+    onPreviousDay={() => changeExpandedDetailDay(-1)}
+    onNextDay={() => changeExpandedDetailDay(1)}
     onEdit={onEdit}
     onLoadMeasurements={onLoadMeasurements}
     onSaveMeasurements={onSaveMeasurements}

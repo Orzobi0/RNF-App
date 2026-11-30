@@ -4,6 +4,7 @@ import ObservationsQuickEditSheet from '@/components/ObservationsQuickEditSheet'
 import SymbolQuickEditSheet from '@/components/SymbolQuickEditSheet';
 import MucusQuickEditSheet from '@/components/MucusQuickEditSheet';
 import TemperatureMeasurementsSheet, { TemperatureMeasurementTrigger } from '@/components/TemperatureMeasurementsSheet';
+import DayDetailFullScreen from '@/components/DayDetailFullScreen';
 import { measurementsFromRecord } from '@/lib/temperatureMeasurements';
 import React, { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -19,6 +20,7 @@ import {
   FileText,
   Plus,
   ChevronDown,
+  Maximize2,
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -46,6 +48,10 @@ const DayDetail = ({
   onAdd,
   onToggleRelations,
   onTogglePeak,
+  onPreviousDay,
+  onNextDay,
+  canPreviousDay = false,
+  canNextDay = false,
   isProcessing,
 }) => {
   const { preferences } = useAuth();
@@ -60,10 +66,16 @@ const hasPersistedRecord = Boolean(persistedRecord);
   const [observationsOpen, setObservationsOpen] = useState(false);
   const [symbolOpen, setSymbolOpen] = useState(false);
   const [mucusField, setMucusField] = useState(null);
+  const [fullOpen, setFullOpen] = useState(false);
+  const [fullMeasurementCount, setFullMeasurementCount] = useState(null);
+  // El Atrás de Android vuelve primero a la tarjeta compacta, sin cambiar de pestaña.
+  useBackClose(fullOpen, () => {
+    if (!temperaturesOpen && !mucusField && !observationsOpen && !symbolOpen) setFullOpen(false);
+  });
   useEffect(() => {
-    onTemperatureSheetOpenChange?.(temperaturesOpen || Boolean(mucusField) || observationsOpen || symbolOpen);
+    onTemperatureSheetOpenChange?.(fullOpen || temperaturesOpen || Boolean(mucusField) || observationsOpen || symbolOpen);
     return () => onTemperatureSheetOpenChange?.(false);
-  }, [temperaturesOpen, mucusField, observationsOpen, symbolOpen, onTemperatureSheetOpenChange]);
+  }, [fullOpen, temperaturesOpen, mucusField, observationsOpen, symbolOpen, onTemperatureSheetOpenChange]);
   const [temperatureMeasurements, setTemperatureMeasurements] = useState([]);
   const [temperaturesLoading, setTemperaturesLoading] = useState(false);
   const [temperaturesError, setTemperaturesError] = useState('');
@@ -114,7 +126,38 @@ const hasPersistedRecord = Boolean(persistedRecord);
   const saveTemperatures = async (next, operation) => {
     await onSaveMeasurements(persistedRecord, next, { ...operation, isoDate });
     setTemperatureMeasurements(next);
+    setFullMeasurementCount(next.length);
   };
+  // La colección puede estar cargada solo parcialmente en el resumen diario.
+  // No mostrar un número de mediciones que no esté confirmado.
+  useEffect(() => {
+    if (!fullOpen) return undefined;
+    let cancelled = false;
+    if (!persistedRecord) {
+      setFullMeasurementCount(0);
+      return undefined;
+    }
+    if (persistedRecord.measurementsLoaded === true && persistedRecord.measurementsComplete === true) {
+      setFullMeasurementCount(measurementsFromRecord(persistedRecord).length);
+      return undefined;
+    }
+    setFullMeasurementCount(null);
+    if (!onLoadMeasurements) {
+      setFullMeasurementCount(-1);
+      return undefined;
+    }
+    Promise.resolve()
+      .then(() => onLoadMeasurements(persistedRecord, { requireComplete: true }))
+      .then((items) => {
+        if (!cancelled) setFullMeasurementCount(measurementsFromRecord(persistedRecord, items).length);
+      })
+      .catch(() => {
+        // No inventar un total si la colección no pudo consultarse.
+        if (!cancelled) setFullMeasurementCount(-1);
+      });
+    return () => { cancelled = true; };
+  }, [fullOpen, isoDate, persistedRecord?.id, persistedRecord?.measurementsLoaded,
+    persistedRecord?.measurementsComplete, onLoadMeasurements]);
   const [isPeakProcessing, setIsPeakProcessing] = useState(false);
 
   const formattedDate = useMemo(() => {
@@ -387,6 +430,7 @@ const footerIconButtonClass =
 
   // Tarjeta compacta pero más alta, usando el espacio disponible
   return (
+  <>
   <div id={id} className="w-full rounded-3xl border border-rose-200/70 bg-white p-4 shadow-[0_3px_10px_rgba(216,92,112,0.04)] sm:p-5">
       {/* Cabecera: fecha + día ciclo + badge pico | botón pico + símbolo */}
 <div className="flex items-center gap-2.5">
@@ -433,6 +477,15 @@ const footerIconButtonClass =
       {symbolUiState === 'no-record' && (
         <Plus className="h-3 w-3 text-slate-400/80" strokeWidth={2.1} aria-hidden="true" />
       )}
+    </button>
+    <button
+      type="button"
+      onClick={() => setFullOpen(true)}
+      aria-label="Ver detalle completo del día"
+      title="Ver detalle completo"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-subtitulo hover:bg-rose-50 focus-visible:ring-2 focus-visible:ring-rose-200"
+    >
+      <Maximize2 className="h-4 w-4" aria-hidden="true" />
     </button>
     {onClose && (
       <button
@@ -687,6 +740,47 @@ const footerIconButtonClass =
         </motion.button>
       )}
     </div>
+    {fullOpen && <DayDetailFullScreen
+      isoDate={isoDate}
+      formattedDate={formattedDate}
+      cycleDay={cycleDay}
+      details={details}
+      record={persistedRecord}
+      canPrevious={canPreviousDay}
+      canNext={canNextDay}
+      onPrevious={onPreviousDay}
+      onNext={onNextDay}
+      onClose={() => setFullOpen(false)}
+      peakMode={peakMode}
+      peakAriaLabel={peakAriaLabel}
+      isPeakDay={isPeakDay}
+      peakBusy={isProcessing || isPeakProcessing || !onTogglePeak}
+      peakIndicatorLabel={peakIndicatorLabel}
+      onPeak={handlePeakToggle}
+      symbolClasses={getSymbolClasses()}
+      symbolPatternClass={symbolPatternClass}
+      symbolUiState={symbolUiState}
+      symbolLabel={symbolLabel}
+      onSymbol={() => setSymbolOpen(true)}
+      onEditAll={() => {
+        setFullOpen(false);
+        if (hasPersistedRecord) handleEdit(); else handleAdd();
+      }}
+      onTemperatures={temperaturesLoading ? cancelTemperatureLoad : openTemperatures}
+      temperatureLoading={temperaturesLoading}
+      temperatureError={temperaturesError}
+      measurementCount={fullMeasurementCount}
+      onSensation={() => setMucusField('mucusSensation')}
+      onAppearance={() => setMucusField('mucusAppearance')}
+      onObservations={() => setObservationsOpen(true)}
+      showRelations={showRelationsAction}
+      hasRelations={hasRelations}
+      onRelations={handleRelationsToggle}
+      onDelete={() => { setFullOpen(false); handleDelete(); }}
+      hasPersistedRecord={hasPersistedRecord}
+      isProcessing={isProcessing}
+    />}
+  </>
   );
 };
 

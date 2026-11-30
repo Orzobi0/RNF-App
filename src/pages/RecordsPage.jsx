@@ -1952,6 +1952,18 @@ const handleNextCalendarMonth = useCallback(() => {
               peakStatus={selectedPeakStatus}
               isPeakDay={selectedIsPeakDay}
               existingPeakIsoDate={currentPeakIsoDate}
+              canPreviousDay={Boolean(selectedDate && cycleDayIsoSet.has(format(addDays(parseISO(selectedDate), -1), 'yyyy-MM-dd')))}
+              canNextDay={Boolean(selectedDate && cycleDayIsoSet.has(format(addDays(parseISO(selectedDate), 1), 'yyyy-MM-dd')))}
+              onPreviousDay={() => {
+                if (!selectedDate) return;
+                const previous = format(addDays(parseISO(selectedDate), -1), 'yyyy-MM-dd');
+                if (cycleDayIsoSet.has(previous)) setSelectedDate(previous);
+              }}
+              onNextDay={() => {
+                if (!selectedDate) return;
+                const next = format(addDays(parseISO(selectedDate), 1), 'yyyy-MM-dd');
+                if (cycleDayIsoSet.has(next)) setSelectedDate(next);
+              }}
               onEdit={handleEdit}
               onLoadMeasurements={loadDayMeasurements}
               onSaveMeasurements={saveDayMeasurements}
