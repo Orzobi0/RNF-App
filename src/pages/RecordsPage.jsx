@@ -350,6 +350,8 @@ export const RecordsExperience = ({
   const [selectedDate, setSelectedDate] = useState(() =>
   resolveInitialSelectedIsoDate({ cycle, routeSelectedIso })
 );
+  // Misma fecha seleccionada en ambos modos; solo cambia la presentación.
+  const [recordsViewMode, setRecordsViewMode] = useState('monthly');
   const [visibleCalendarMonthIndex, setVisibleCalendarMonthIndex] = useState(0);
   const [cycleNavigationTransition, setCycleNavigationTransition] = useState(null);
   const [defaultFormIsoDate, setDefaultFormIsoDate] = useState(null);
@@ -1111,7 +1113,7 @@ return {
 );
 
   useLayoutEffect(() => {
-  if (!isCalendarOpen) {
+  if (!isCalendarOpen || recordsViewMode !== 'monthly') {
     positionedCalendarMonthKeyRef.current = null;
     return;
   }
@@ -1158,7 +1160,7 @@ visibleCalendarMonthIndexRef.current = targetIndex;
 calendarTargetMonthIndexRef.current = targetIndex;
 setVisibleCalendarMonthIndex(targetIndex);
 positionedCalendarMonthKeyRef.current = positionedKey;
-}, [calendarMonths, cycle?.id, isCalendarOpen, selectedDate]);
+}, [calendarMonths, cycle?.id, isCalendarOpen, selectedDate, recordsViewMode]);
 
   const scrollToCalendarMonthIndex = useCallback(
   (nextIndex) => {
@@ -1836,12 +1838,40 @@ const handleNextCalendarMonth = useCallback(() => {
   </div>
 </div>
 
-        <div className="relative mx-auto w-full max-w-lg overflow-visible rounded-2xl p-1.5 sm:p-2">
+        <div className="flex w-full items-center justify-center pb-0.5 pt-0.5">
+          <div
+            role="group"
+            aria-label="Modo de visualización de registros"
+            className="inline-flex items-center gap-0.5 rounded-full border border-rose-200/80 bg-rose-100/70 p-[3px] shadow-[0_2px_8px_rgba(216,92,112,0.05)]"
+          >
+            {[
+              { value: 'monthly', label: 'Mensual' },
+              { value: 'detail', label: 'Detalle' },
+            ].map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={recordsViewMode === value}
+                onClick={() => setRecordsViewMode(value)}
+                className={cn(
+                  'min-h-9 min-w-[94px] rounded-full px-5 py-1.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fertiliapp-fuerte focus-visible:ring-offset-2',
+                  recordsViewMode === value
+                    ? 'bg-fertiliapp-fuerte text-white shadow-sm'
+                    : 'text-fertiliapp-fuerte hover:bg-white/70'
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={cn('relative mx-auto w-full max-w-lg overflow-visible rounded-2xl p-1.5 sm:p-2', recordsViewMode !== 'monthly' && 'hidden')}>
           <div className="space-y-1.5 relative z-10">
             <DataIssuesBanner issues={cycle?.issues} onReview={() => openDataRepairDialog?.(cycle?.id)} />
 
             <AnimatePresence initial={false}>
-              {isCalendarOpen && (
+              {isCalendarOpen && recordsViewMode === 'monthly' && (
                 <motion.div
                   key="records-calendar"
                   id="records-calendar"
@@ -1947,6 +1977,7 @@ const handleNextCalendarMonth = useCallback(() => {
             <DayDetail
               id={ble.enabled && !ble.preview ? 'day-detail-card' : undefined}
               isoDate={selectedDate}
+              displayMode={recordsViewMode}
               cycleDay={selectedDayData?.cycleDay ?? null}
               details={selectedDayDetails}
               peakStatus={selectedPeakStatus}

@@ -52,6 +52,7 @@ const DayDetail = ({
   onNextDay,
   canPreviousDay = false,
   canNextDay = false,
+  displayMode = 'monthly',
   isProcessing,
 }) => {
   const { preferences } = useAuth();
@@ -73,6 +74,9 @@ const hasPersistedRecord = Boolean(persistedRecord);
     if (!temperaturesOpen && !mucusField && !observationsOpen && !symbolOpen) setFullOpen(false);
   });
   useEffect(() => {
+    if (displayMode === 'detail' && fullOpen) setFullOpen(false);
+  }, [displayMode, fullOpen]);
+  useEffect(() => {
     onTemperatureSheetOpenChange?.(fullOpen || temperaturesOpen || Boolean(mucusField) || observationsOpen || symbolOpen);
     return () => onTemperatureSheetOpenChange?.(false);
   }, [fullOpen, temperaturesOpen, mucusField, observationsOpen, symbolOpen, onTemperatureSheetOpenChange]);
@@ -89,6 +93,7 @@ const hasPersistedRecord = Boolean(persistedRecord);
     setTemperatureMeasurements([]);
     setTemperaturesLoading(false);
     setTemperaturesError('');
+    setFullMeasurementCount(null);
   }, [isoDate]);
   useEffect(() => () => { loadVersion.current += 1; }, []);
   const cancelTemperatureLoad = () => {
@@ -131,7 +136,7 @@ const hasPersistedRecord = Boolean(persistedRecord);
   // La colección puede estar cargada solo parcialmente en el resumen diario.
   // No mostrar un número de mediciones que no esté confirmado.
   useEffect(() => {
-    if (!fullOpen) return undefined;
+    if (!fullOpen && displayMode !== 'detail') return undefined;
     let cancelled = false;
     if (!persistedRecord) {
       setFullMeasurementCount(0);
@@ -156,7 +161,7 @@ const hasPersistedRecord = Boolean(persistedRecord);
         if (!cancelled) setFullMeasurementCount(-1);
       });
     return () => { cancelled = true; };
-  }, [fullOpen, isoDate, persistedRecord?.id, persistedRecord?.measurementsLoaded,
+  }, [fullOpen, displayMode, isoDate, persistedRecord?.id, persistedRecord?.measurementsLoaded,
     persistedRecord?.measurementsComplete, onLoadMeasurements]);
   const [isPeakProcessing, setIsPeakProcessing] = useState(false);
 
@@ -431,7 +436,7 @@ const footerIconButtonClass =
   // Tarjeta compacta pero más alta, usando el espacio disponible
   return (
   <>
-  <div id={id} className="w-full rounded-3xl border border-rose-200/70 bg-white p-4 shadow-[0_3px_10px_rgba(216,92,112,0.04)] sm:p-5">
+  <div id={id} className={cn('w-full rounded-3xl border border-rose-200/70 bg-white p-4 shadow-[0_3px_10px_rgba(216,92,112,0.04)] sm:p-5', displayMode === 'detail' && 'hidden')}>
       {/* Cabecera: fecha + día ciclo + badge pico | botón pico + símbolo */}
 <div className="flex items-center gap-2.5">
   <div className="min-w-0 flex-1">
@@ -740,7 +745,8 @@ const footerIconButtonClass =
         </motion.button>
       )}
     </div>
-    {fullOpen && <DayDetailFullScreen
+    {(fullOpen || displayMode === 'detail') && <DayDetailFullScreen
+      inline={displayMode === 'detail'}
       isoDate={isoDate}
       formattedDate={formattedDate}
       cycleDay={cycleDay}
