@@ -921,9 +921,33 @@ const [activeSection, setActiveSection] = useState(() => {
   const formSectionTitleClass = 'flex min-w-0 items-center gap-2 text-[15px] font-semibold leading-tight';
   const sectionTitleMark = (color) => (
     <svg aria-hidden="true" focusable="false" viewBox="0 0 48 6" className="pointer-events-none absolute bottom-0 left-0 h-[5px] w-12">
-      <path d="M0 4 C13 0 28 -1 48 5 C29 2 15 4 3 6 Z" fill={color} opacity="0.32" />
+      <path d="M0 4 C13 0 28 -1 48 5 C29 2 15 4 3 6 Z" fill={color} opacity="0.42" />
     </svg>
   );
+  const MucusSectionIcon = ({ className = '' }) => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    viewBox="0 0 24 24"
+    className={className}
+    fill="none"
+  >
+    <path
+      d="M7.5 3 C7.5 3 2.5 8.5 2.5 13 A5 5 0 0 0 12.5 13 C12.5 8.5 7.5 3 7.5 3 Z"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+     <circle
+      cx="18"
+      cy="13"
+      r="3.5"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    />
+  </svg>
+);
 
   // Campos planos con línea inferior, como los de Temperatura.
   const flatMucusInputClass =
@@ -1237,12 +1261,12 @@ const [activeSection, setActiveSection] = useState(() => {
         return (
           <div className={cn(formSectionSurfaceClass, 'space-y-2')}>
             <h3 className={cn(formSectionTitleClass, 'text-[#386364]')}>
-              <Droplets className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span className="relative pb-2">
-                Moco cervical
-                {sectionTitleMark('#56B4B5')}
-              </span>
-            </h3>
+  <MucusSectionIcon className="h-5 w-5 shrink-0 text-[#3A8F91]" />
+  <span className="relative pb-2">
+    Moco cervical
+    {sectionTitleMark('#56B4B5')}
+  </span>
+</h3>
 
             <div className="grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] gap-2.5">
               <div className="min-w-0">
@@ -1646,7 +1670,7 @@ const [activeSection, setActiveSection] = useState(() => {
           animate={{ opacity: 1, height: 'auto' }}
           exit={{ opacity: 0, height: 0 }}
           transition={{ duration: 0.18, ease: 'easeInOut' }}
-          className="overflow-hidden [&:not(:first-child)]:border-t [&:not(:first-child)]:border-rose-100/70"
+          className="overflow-hidden [&:not(:first-child)]:border-t [&:not(:first-child)]:border-[#E8D0DA]"
         >
           <div className="pt-1">
             {renderSectionContent(section.key)}

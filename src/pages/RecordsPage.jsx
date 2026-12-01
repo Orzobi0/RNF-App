@@ -68,6 +68,7 @@ const RecordsHeader = ({
   onViewChange,
   onEditDates,
   onOpenCycleOptions,
+  isCycleOptionsOpen = false,
   onAddRecord,
   isProcessing,
   isUpdatingDates,
@@ -95,9 +96,9 @@ const renderCycleNavButton = (direction, targetCycle) => {
       onClick={() => onNavigateCycle(targetCycle)}
       aria-label={label}
       className={cn(
-        'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/85 transition [-webkit-tap-highlight-color:transparent]',
-        'hover:bg-white/10 active:bg-white/15 active:brightness-95'
-      )}
+  'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/85 transition duration-150 [-webkit-tap-highlight-color:transparent]',
+  '[@media(hover:hover)]:hover:bg-white/15 active:bg-white active:text-fertiliapp-fuerte motion-safe:active:scale-90 active:duration-0'
+)}
     >
       <Icon className="h-4 w-4" aria-hidden="true" />
     </button>
@@ -107,19 +108,49 @@ const renderCycleNavButton = (direction, targetCycle) => {
   return (
   <div className="w-full">
     <div className="overflow-hidden rounded-t-2xl">
-    <div className="relative bg-fertiliapp-fuerte px-4 pb-3 pt-2.5 text-white">
+    <div className="relative isolate overflow-hidden bg-fertiliapp-fuerte px-4 pb-3 pt-2.5 text-white">
+  {/* Bandas fluidas de identidad FertiliApp */}
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    viewBox="0 0 340 90"
+    preserveAspectRatio="none"
+    className="pointer-events-none absolute inset-0 h-full w-full"
+  >
+    <path
+      d="M0 43 C95 110 167 72 240 31 C280 9 315 13 340 5 L340 90 L0 90 Z"
+      fill="#FFFFFF"
+      opacity="0.12"
+    />
+    <path
+      d="M0 63 C116 22 167 104 258 66 C298 49 319 34 340 13 L340 90 L0 90 Z"
+      fill="#FFD4E0"
+      opacity="0.19"
+    />
+    <path
+      d="M0 78 C129 98 212 54 340 73 L340 90 L0 90 Z"
+      fill="#FFFFFF"
+      opacity="0.09"
+    />
+  </svg>
     {showCycleOptionsButton && (
-      <HeaderIconButtonPrimary
-        type="button"
-        onClick={onOpenCycleOptions}
-        disabled={isProcessing || isUpdatingDates}
-        aria-label="Opciones del ciclo"
-        className="absolute left-4 top-2.5 z-20 h-10 w-10 !border-transparent !bg-transparent !shadow-none text-white hover:!bg-transparent hover:text-white active:!bg-white/10 active:text-white focus-visible:!bg-white/10"
-      >
-        <EllipsisVertical className="h-4 w-4" />
-        <span className="sr-only">Opciones del ciclo</span>
-      </HeaderIconButtonPrimary>
+  <HeaderIconButtonPrimary
+    type="button"
+    onClick={onOpenCycleOptions}
+    disabled={isProcessing || isUpdatingDates}
+    aria-label="Opciones del ciclo"
+    aria-expanded={isCycleOptionsOpen}
+    className={cn(
+      'absolute left-4 top-2.5 z-20 h-10 w-10 !border-transparent !shadow-none transition-colors duration-150',
+      isCycleOptionsOpen
+        ? '!bg-white !text-fertiliapp-fuerte hover:!bg-white hover:!text-fertiliapp-fuerte'
+        : '!bg-transparent !text-white hover:!bg-transparent hover:!text-white active:!bg-white active:!text-fertiliapp-fuerte'
     )}
+  >
+    <EllipsisVertical className="h-4 w-4" />
+    <span className="sr-only">Opciones del ciclo</span>
+  </HeaderIconButtonPrimary>
+)}
 
     <HeaderIconButtonPrimary
       type="button"
@@ -132,7 +163,7 @@ const renderCycleNavButton = (direction, targetCycle) => {
       <span className="sr-only">{hasSelectedRecord ? 'Editar registro seleccionado' : 'Añadir registro'}</span>
     </HeaderIconButtonPrimary>
 
-    <div className={cn('mx-auto text-center', showCycleOptionsButton ? 'max-w-[calc(100%-7rem)]' : 'max-w-[calc(100%-3.5rem)]')}>
+    <div className={cn('relative z-10 mx-auto text-center', showCycleOptionsButton ? 'max-w-[calc(100%-7rem)]' : 'max-w-[calc(100%-3.5rem)]')}>
       <div className="truncate text-[9px] font-semibold uppercase leading-4 tracking-[0.2em] text-white/72">
         {cycleLabel}
       </div>
@@ -157,7 +188,7 @@ const renderCycleNavButton = (direction, targetCycle) => {
       )}
     </div>
 
-    <div className="pointer-events-none absolute left-4 right-4 top-[3.05rem] z-10 flex items-center justify-between">
+    <div className="pointer-events-none absolute left-4 right-4 top-[3.05rem] z-[15] flex items-center justify-between">
       <div className="pointer-events-auto">
         {renderCycleNavButton('previous', previousCycle)}
       </div>
@@ -168,7 +199,7 @@ const renderCycleNavButton = (direction, targetCycle) => {
     </div>
 
     {meta && (
-      <div className="mt-1.5 flex min-h-5 items-center justify-center gap-2 text-center text-[12px] font-medium leading-5 text-white/78">
+      <div className="relative z-10 mt-1.5 flex min-h-5 items-center justify-center gap-2 text-center text-[12px] font-medium leading-5 text-white/78">
         <span className="min-w-0 truncate">{meta}</span>
         {postpartumMode && (
           <Badge
@@ -1835,6 +1866,7 @@ const handleNextCalendarMonth = useCallback(() => {
       onViewChange={setRecordsViewMode}
       onEditDates={toggleStartDateEditor}
       onOpenCycleOptions={handleOpenCycleOptions}
+      isCycleOptionsOpen={showCycleOptionsSheet}
       onAddRecord={handleOpenAddRecord}
       isProcessing={isProcessing}
       isUpdatingDates={isUpdatingStartDate}
