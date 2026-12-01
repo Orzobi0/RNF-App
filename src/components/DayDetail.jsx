@@ -344,7 +344,6 @@ const positionLayoutProps = {
     return options.placeholder || '—';
   };
 
-  const hasTimeValue = Boolean(details?.timeValue);
   const hasRelations = Boolean(details?.hasRelations);
   const showRelationsAction = useMemo(
     () => normalizeStoredPreferences(preferences ?? PREFERENCE_DEFAULTS).showRelationsRow,
@@ -396,39 +395,36 @@ if (peakStatus) {
 
   // Base para celdas tactiles neutras con acento discreto.
 const detailCellCompactClass =
-  'relative flex items-center gap-2.5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-3 py-2 text-sm min-h-[2.75rem] shadow-none transition-colors hover:bg-slate-50/70 active:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fertiliapp-suave';
+  'relative flex items-center gap-2.5 overflow-hidden rounded-xl border border-slate-200/80 px-3 py-2 text-sm min-h-[2.75rem] shadow-none transition-colors hover:bg-slate-50/70 active:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fertiliapp-suave';
 
 const detailCellMultilineClass =
-  'relative flex gap-2.5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-3 py-2 text-sm min-h-[2.75rem] shadow-none transition-colors hover:bg-slate-50/70 active:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fertiliapp-suave';
+  'relative flex gap-2.5 overflow-hidden rounded-xl border border-slate-200/80 px-3 py-2 text-sm min-h-[2.75rem] shadow-none transition-colors hover:bg-slate-50/70 active:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fertiliapp-suave';
 
-const detailAccentClass =
-  'pointer-events-none absolute bottom-2 left-0 top-2 w-[3px] rounded-r-full';
 
 const detailCellStyles = {
-  temperature: {
-    accent: details?.hasTemperature ? 'bg-temp opacity-65' : 'bg-temp opacity-20',
-    icon: details?.hasTemperature ? 'text-temp opacity-100' : 'text-temp opacity-35',
-    value: details?.hasTemperature ? 'text-titulo' : 'text-suave',
-  },
-  time: {
-    accent: hasTimeValue ? 'bg-secundario opacity-55' : 'bg-slate-300 opacity-20',
-    icon: hasTimeValue ? 'text-secundario-fuerte opacity-80' : 'text-slate-400 opacity-45',
-    value: hasTimeValue ? 'text-subtitulo' : 'text-suave',
-  },
   sensation: {
-    accent: details?.hasMucusSensation ? 'bg-sensacion opacity-65' : 'bg-sensacion opacity-20',
-    icon: details?.hasMucusSensation ? 'text-sensacion opacity-100' : 'text-sensacion opacity-35',
-    value: details?.hasMucusSensation ? 'text-titulo' : 'text-suave',
+    icon: details?.hasMucusSensation
+      ? 'text-sensacion opacity-100'
+      : 'text-sensacion opacity-35',
+    value: details?.hasMucusSensation
+      ? 'text-titulo'
+      : 'text-suave',
   },
   appearance: {
-    accent: details?.hasMucusAppearance ? 'bg-apariencia opacity-65' : 'bg-apariencia opacity-20',
-    icon: details?.hasMucusAppearance ? 'text-apariencia opacity-100' : 'text-apariencia opacity-35',
-    value: details?.hasMucusAppearance ? 'text-titulo' : 'text-suave',
+    icon: details?.hasMucusAppearance
+      ? 'text-apariencia opacity-100'
+      : 'text-apariencia opacity-35',
+    value: details?.hasMucusAppearance
+      ? 'text-titulo'
+      : 'text-suave',
   },
   observations: {
-    accent: observationsRaw ? 'bg-observaciones opacity-65' : 'bg-observaciones opacity-20',
-    icon: observationsRaw ? 'text-observaciones opacity-100' : 'text-observaciones opacity-35',
-    value: observationsRaw ? 'text-titulo' : 'text-suave',
+    icon: observationsRaw
+      ? 'text-observaciones opacity-100'
+      : 'text-observaciones opacity-35',
+    value: observationsRaw
+      ? 'text-titulo'
+      : 'text-suave',
   },
 };
 
@@ -492,6 +488,7 @@ const footerIconButtonClass =
       {/* Cuerpo: 3 filas, más grandes y estructuradas */}
       <div className="mt-3 space-y-2.5">
         <TemperatureMeasurementTrigger
+          compactStyle
           measurements={temperaturesOpen && !temperaturesLoading && !temperaturesError ? temperatureMeasurements : measurementsFromRecord(persistedRecord)}
           ignored={persistedRecord?.ignored} disabled={isProcessing}
           loading={temperaturesLoading}
@@ -525,17 +522,17 @@ const footerIconButtonClass =
         <div className={cn('grid gap-2', expandMucusRows ? 'grid-cols-1' : 'grid-cols-2')}>
           <motion.button
   {...textLayoutProps}
-  style={{ borderRadius: 16 }}
+  style={{ borderRadius: 12 }}
   type="button"
   aria-label="Editar sensación"
   onClick={() => setMucusField('mucusSensation')}
   className={cn(
-    detailCellCompactClass,
-    isTextExpanded ? 'items-start' : 'items-center',
-    'min-w-0 text-left'
-  )}
+  detailCellCompactClass,
+  sensationRaw ? 'bg-[#F9FCFD]' : 'bg-white',
+  isTextExpanded ? 'items-start' : 'items-center',
+  'min-w-0 text-left'
+)}
 >
-  <span aria-hidden="true" className={cn(detailAccentClass, detailCellStyles.sensation.accent)} />
   <motion.span {...positionLayoutProps} className="flex shrink-0">
   <Droplets
     className={cn(
@@ -561,17 +558,17 @@ const footerIconButtonClass =
 
        <motion.button
   {...textLayoutProps}
-  style={{ borderRadius: 16 }}
+  style={{ borderRadius: 12 }}
   type="button"
   aria-label="Editar apariencia"
   onClick={() => setMucusField('mucusAppearance')}
   className={cn(
-    detailCellCompactClass,
-    isTextExpanded ? 'items-start' : 'items-center',
-    'min-w-0 text-left'
-  )}
+  detailCellCompactClass,
+  appearanceRaw ? 'bg-[#F9FCFA]' : 'bg-white',
+  isTextExpanded ? 'items-start' : 'items-center',
+  'min-w-0 text-left'
+)}
 >
-  <span aria-hidden="true" className={cn(detailAccentClass, detailCellStyles.appearance.accent)} />
   <motion.span {...positionLayoutProps} className="flex shrink-0">
   <Circle
     className={cn(
@@ -600,17 +597,17 @@ const footerIconButtonClass =
 <motion.div {...positionLayoutProps} className="flex items-center gap-3">
   <motion.button
     {...textLayoutProps}
-    style={{ borderRadius: 16 }}
+    style={{ borderRadius: 12 }}
     type="button"
     onClick={() => setObservationsOpen(true)}
     aria-label="Editar observaciones"
     className={cn(
-      detailCellMultilineClass,
-      isTextExpanded ? 'items-start' : 'items-center',
-      'flex-1 min-w-0 text-left'
-    )}
+  detailCellMultilineClass,
+  observationsRaw ? 'bg-[#FCFAFE]' : 'bg-white',
+  isTextExpanded ? 'items-start' : 'items-center',
+  'flex-1 min-w-0 text-left'
+)}
   >
-    <span aria-hidden="true" className={cn(detailAccentClass, detailCellStyles.observations.accent)} />
     <motion.span {...positionLayoutProps} className="flex shrink-0">
     <FileText
       className={cn(

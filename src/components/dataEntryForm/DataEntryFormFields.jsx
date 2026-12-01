@@ -22,6 +22,7 @@ import {
   ChevronRight,
   Heart,
   Edit3,
+  FileText,
   CalendarPlus,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -915,12 +916,14 @@ const [activeSection, setActiveSection] = useState(() => {
   },
 ];
 
-  // Una superficie por sección; el acento lateral señala el tipo de dato, no una selección.
-  const formSectionSurfaceClass =
-    'relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white px-3 py-3';
-
-  const formAccentClass =
-    'pointer-events-none absolute inset-y-3 left-0 w-[3px] rounded-r-full';
+  // Formulario continuo: sin tarjetas ni franjas laterales. El motivo curvo se limita al título.
+  const formSectionSurfaceClass = 'relative px-3 py-3';
+  const formSectionTitleClass = 'flex min-w-0 items-center gap-2 text-[15px] font-semibold leading-tight';
+  const sectionTitleMark = (color) => (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 48 6" className="pointer-events-none absolute bottom-0 left-0 h-[5px] w-12">
+      <path d="M0 4 C13 0 28 -1 48 5 C29 2 15 4 3 6 Z" fill={color} opacity="0.32" />
+    </svg>
+  );
 
   // Campos planos con línea inferior, como los de Temperatura.
   const flatMucusInputClass =
@@ -941,13 +944,15 @@ const [activeSection, setActiveSection] = useState(() => {
               return (
                 <div
                   key={idx}
-                  className="relative overflow-hidden space-y-2 rounded-2xl border border-slate-200/70 bg-white px-3 py-2.5"
+                  className={cn(formSectionSurfaceClass, 'space-y-2')}
                 >
-                  <span aria-hidden="true" className={`${formAccentClass} bg-temp opacity-55`} />
                   <div className="flex items-center justify-between gap-2">
-                    <Label className="flex items-center gap-1.5 text-[14px] font-semibold text-[#8b571c]">
-                      <Thermometer className="h-4 w-4 text-[#8b571c]" />
-                      Temperatura
+                    <Label className={cn(formSectionTitleClass, 'text-[#8b571c]')}>
+                      <Thermometer className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      <span className="relative pb-2">
+                        Temperatura
+                        {sectionTitleMark('#E3A65B')}
+                      </span>
                     </Label>
                     {validMeasurements.length > 0 && (
                       <span className="text-[10px] font-medium text-amber-700">
@@ -1230,9 +1235,14 @@ const [activeSection, setActiveSection] = useState(() => {
         const hasSensationText = Boolean(mucusSensation && mucusSensation.trim());
         const hasAppearanceText = Boolean(mucusAppearance && mucusAppearance.trim());
         return (
-          <div className={cn(formSectionSurfaceClass, 'space-y-2 pt-2')}>
-            <span aria-hidden="true" className={`${formAccentClass} bg-moco opacity-55`} />
-            <h3 className="text-[14px] font-semibold text-[#386364]">Moco cervical</h3>
+          <div className={cn(formSectionSurfaceClass, 'space-y-2')}>
+            <h3 className={cn(formSectionTitleClass, 'text-[#386364]')}>
+              <Droplets className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="relative pb-2">
+                Moco cervical
+                {sectionTitleMark('#56B4B5')}
+              </span>
+            </h3>
 
             <div className="grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] gap-2.5">
               <div className="min-w-0">
@@ -1341,10 +1351,12 @@ const [activeSection, setActiveSection] = useState(() => {
       case 'observations':
         return (
           <div className={cn(formSectionSurfaceClass, 'space-y-2')}>
-            <span aria-hidden="true" className={`${formAccentClass} bg-observaciones opacity-55`} />
-            <Label htmlFor="observations" className="flex items-center gap-1.5 text-[14px] font-semibold text-[#765288]">
-              <Edit3 className="h-4 w-4 shrink-0 text-[#765288]" aria-hidden="true" />
-              Observaciones
+            <Label htmlFor="observations" className={cn(formSectionTitleClass, 'text-[#765288]')}>
+              <FileText className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="relative pb-2">
+                Observaciones
+                {sectionTitleMark('#AD81C8')}
+              </span>
             </Label>
             <Textarea
               data-field="observations"
@@ -1367,9 +1379,9 @@ const [activeSection, setActiveSection] = useState(() => {
     <>
       <div
   ref={stickyHeaderRef}
-  className="sticky top-0 z-30 -mx-1 rounded-b-3xl bg-[#FFF7FA] px-1 pb-1 pt-0"
+  className="sticky top-0 z-30 isolate bg-[#FCE8EF] px-3 pb-5 pt-1 sm:px-4"
 >
-    <div className="flex items-center gap-2 px-2 sm:px-3">
+    <div className="flex items-center gap-2">
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
               <Button
@@ -1380,14 +1392,14 @@ const [activeSection, setActiveSection] = useState(() => {
                     : 'Selecciona la fecha del registro'
                 }
                 className={cn(
-                  'h-11 min-w-0 flex-1 justify-start gap-2 rounded-2xl border-slate-300 bg-white px-3 text-left text-[14px] font-semibold text-slate-700 shadow-sm hover:bg-white hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-fertiliapp-suave',
+                  'min-h-11 h-auto min-w-0 flex-1 justify-start gap-1.5 rounded-xl border-slate-300 bg-white px-2 py-2 text-left text-[13px] font-semibold text-slate-700 shadow-none hover:bg-white hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-fertiliapp-suave sm:px-3 sm:text-[14px]',
                   !date && 'text-muted-foreground'
                 )}
                 disabled={isProcessing}
               >
-                <CalendarDays className="h-5 w-5 shrink-0 text-titulo" aria-hidden="true" />
+                <CalendarDays className="h-5 w-5 shrink-0 text-[#863B56]" aria-hidden="true" />
 
-                <span className="min-w-0 flex-1 truncate">
+                <span className="min-w-0 flex-1 whitespace-normal leading-tight">
                   {date
                   ? format(date, 'd MMMM yyyy', { locale: es })
                   : 'Selecciona una fecha'}
@@ -1435,35 +1447,15 @@ const [activeSection, setActiveSection] = useState(() => {
     !selectedIsoDate ||
     typeof onOpenNewCycle !== 'function'
   }
-  className="
-    h-11 shrink-0 gap-1.5 rounded-2xl
-    border-fertiliapp-fuerte
-    bg-white 
-    px-1.5 pr-2.5
-    text-[11px] font-semibold text-fertiliapp-fuerte
-    hover:bg-rose-50
-    hover:text-fertiliapp-fuerte
-    active:scale-[0.97]
-  "
+  className="h-11 shrink-0 gap-1.5 rounded-xl border-fertiliapp-fuerte bg-[#FFF5F8] px-2 text-[12px] font-semibold text-fertiliapp-fuerte shadow-none hover:bg-rose-100 hover:text-fertiliapp-fuerte focus-visible:ring-2 focus-visible:ring-fertiliapp-suave sm:px-3"
   aria-label="Iniciar nuevo ciclo"
 >
-  <span className="
-    flex h-7 w-7 shrink-0 items-center justify-center
-    rounded-[10px]
-    border border-fertiliapp-fuerte
-    bg-fertiliapp-fuerte
-    text-white
-  ">
-    <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-  </span>
-
-  <span className="whitespace-nowrap">
-    Nuevo ciclo
-  </span>
+  <CalendarPlus className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+  <span className="whitespace-nowrap">Nuevo ciclo</span>
 </Button>
         </div>
 
-    <div className="mt-1.5 px-2 sm:px-3">
+    <div className="mt-2">
       <div className="flex items-center gap-2">
         <div className="shrink-0">
           <PeakModeButton
@@ -1478,7 +1470,7 @@ const [activeSection, setActiveSection] = useState(() => {
 
         <div className="flex min-w-0 flex-1 justify-center">
           <motion.div ref={dockRef} className="inline-flex max-w-full">
-            <div className="inline-flex max-w-full items-center gap-0.5 rounded-2xl border border-pink-200 bg-white/60 px-1 py-[3px] shadow-sm transition-colors duration-200">
+            <div className="inline-flex max-w-full items-center gap-0.5 py-[3px] transition-colors duration-200">
               <div className="flex items-center gap-0.5">
                 {dockItems.map((item) => {
                   const Icon = item.icon;
@@ -1611,6 +1603,7 @@ const [activeSection, setActiveSection] = useState(() => {
           </motion.div>
         </div>
 
+        <div className="flex shrink-0 flex-col items-center gap-0.5">
         <button
           type="button"
           className={relationsButtonClasses}
@@ -1629,14 +1622,17 @@ const [activeSection, setActiveSection] = useState(() => {
   aria-hidden="true"
 />
         </button>
+        <span aria-hidden="true" className="text-[10px] leading-none text-[#863B56]">Relaciones</span>
+        </div>
       </div>
 
-
     </div>
-
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 400 16" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-3 w-full">
+      <path d="M0 3 C65 20 130 0 200 3 C285 6 339 23 400 2 L400 16 L0 16 Z" fill="white" />
+    </svg>
 </div>
 
-<div className="relative z-0 mt-1" ref={sectionsContainerRef}>
+<div className="relative z-0 px-1 pb-2 sm:px-2" ref={sectionsContainerRef}>
   <AnimatePresence initial={false}>
     {sectionOrder
       .filter((section) => openSectionKeys.includes(section.key))
@@ -1650,7 +1646,7 @@ const [activeSection, setActiveSection] = useState(() => {
           animate={{ opacity: 1, height: 'auto' }}
           exit={{ opacity: 0, height: 0 }}
           transition={{ duration: 0.18, ease: 'easeInOut' }}
-          className="overflow-hidden"
+          className="overflow-hidden [&:not(:first-child)]:border-t [&:not(:first-child)]:border-rose-100/70"
         >
           <div className="pt-1">
             {renderSectionContent(section.key)}

@@ -176,7 +176,11 @@ const sourceLabel = hasTemperature
           </section>
 
 
-          <section className="relative rounded-2xl border border-slate-200/80 bg-white px-3 pt-3 pb-1">
+          <section className={cn(
+            'relative rounded-xl border border-slate-200/80 bg-white px-3 pt-3 pb-1',
+            hasTemperature &&
+              'bg-[linear-gradient(180deg,#FFFAF4_0px,#FFFFFF_44px)]'
+          )}>
             <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#A76C21]">
               <Thermometer className="h-[18px] w-[18px]" aria-hidden="true" />Temperatura
             </h2>
@@ -220,7 +224,11 @@ const sourceLabel = hasTemperature
             {temperatureError && <p role="alert" className="mt-2 text-xs text-rose-700">{temperatureError}</p>}
           </section>
 
-          <section className="relative rounded-2xl border border-slate-200/80 bg-white p-3">
+          <section className={cn(
+            'relative rounded-xl border border-slate-200/80 bg-white p-3',
+            (sensation || appearance) &&
+              'bg-[linear-gradient(180deg,#F8FCFB_0px,#FFFFFF_44px)]'
+          )}>
             <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[#357E83]">
               <Droplets className="h-[18px] w-[18px]" aria-hidden="true" />Moco cervical
             </h2>
@@ -237,7 +245,11 @@ const sourceLabel = hasTemperature
             </div>
           </section>
 
-          <section className="relative rounded-2xl border border-slate-200/80 bg-white p-3">
+          <section className={cn(
+            'relative rounded-xl border border-slate-200/80 bg-white p-3',
+            observations &&
+              'bg-[linear-gradient(180deg,#FCF9FE_0px,#FFFFFF_44px)]'
+          )}>
             <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#9163A8]">
               <FileText className="h-[18px] w-[18px]" aria-hidden="true" />Observaciones
             </h2>

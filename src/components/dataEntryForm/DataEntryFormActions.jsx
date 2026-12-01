@@ -4,14 +4,14 @@ import React from 'react';
 
     const DataEntryFormActions = ({ onCancel, isProcessing, isEditing }) => {
       return (
-        <div className="-mx-3 -mb-3 mt-2 shrink-0 border-t border-pink-100 bg-[#FFF7FA] px-3 pb-3 pt-2 sm:-mx-4 sm:-mb-4 sm:px-4 sm:pb-4">
-         <div className="flex space-x-2.5">
+        <div className="shrink-0 border-t border-rose-100 bg-white px-3 pb-3 pt-2 sm:px-4 sm:pb-4">
+         <div className="flex gap-2.5">
           {onCancel && (
             <Button
               type="button"
               onClick={onCancel}
               variant="outline"
-              className="w-full rounded-3xl border-pink-200 bg-white/70 text-gray-700 hover:bg-alerta font-semibold py-2 text-sm"
+              className="min-h-11 min-w-0 flex-1 rounded-xl border-slate-300 bg-white text-slate-700 hover:bg-rose-50 font-semibold py-2 text-sm shadow-none"
               disabled={isProcessing}
             >
               <XCircle className="mr-2 h-4 w-4" />
@@ -20,7 +20,7 @@ import React from 'react';
           )}
             <Button
             type="submit"
-            className="w-full rounded-3xl bg-ok hover:bg-ok-fuerte text-white font-semibold py-2 text-sm shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-102"
+            className="min-h-11 min-w-0 flex-1 rounded-xl bg-ok hover:bg-ok-fuerte text-white font-semibold py-2 text-sm shadow-none transition-colors"
             disabled={isProcessing}
           >
             {isProcessing ? (

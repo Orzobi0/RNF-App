@@ -81,13 +81,33 @@ const measurementRowClass = (selected, ignored = false) => `relative flex items-
   selected && ignored ? 'border-alerta-2-suave bg-white/60 ring-1 ring-alerta-2-suave' : selected ? 'border-temp bg-white/85 ring-1 ring-temp' : 'border-slate-200/60 bg-white/85'
 }`;
 
-export const TemperatureMeasurementTrigger = ({ measurements, onClick, disabled, ignored, loading = false }) => {
+export const TemperatureMeasurementTrigger = ({
+  measurements,
+  onClick,
+  disabled,
+  ignored,
+  loading = false,
+  compactStyle = false,
+}) => {
   const valid = normalizeMeasurements(measurements);
   const selected = valid.find((m) => m.selected);
   const hasTemperature = Boolean(selected);
   return <button type="button" onClick={onClick} disabled={disabled} aria-busy={loading} aria-label={loading ? "Cancelar carga de temperaturas" : hasTemperature ? "Gestionar temperaturas" : "Añadir temperatura"}
-    className="relative flex min-h-[44px] w-full items-center gap-1.5 rounded-2xl border border-rose-100/70 bg-white px-3 py-2 text-left text-sm focus-visible:ring-2 focus-visible:ring-rose-300 disabled:opacity-50">
-    <span aria-hidden="true" className={`absolute bottom-2 left-0 top-2 w-1 rounded-r-full bg-temp ${hasTemperature ? 'opacity-75' : 'opacity-25'}`} />
+    className={`relative flex min-h-[44px] w-full items-center gap-1.5 border px-3 py-2 text-left text-sm focus-visible:ring-2 focus-visible:ring-rose-300 disabled:opacity-50 ${
+  compactStyle
+    ? `rounded-xl border-slate-200/80 ${
+        hasTemperature ? 'bg-[#FFFCF8]' : 'bg-white'
+      }`
+    : 'rounded-2xl border-rose-100/70 bg-white'
+}`}>
+    {!compactStyle && (
+  <span
+    aria-hidden="true"
+    className={`absolute bottom-2 left-0 top-2 w-1 rounded-r-full bg-temp ${
+      hasTemperature ? 'opacity-75' : 'opacity-25'
+    }`}
+  />
+)}
     <Thermometer className={`h-[18px] w-[18px] shrink-0 text-temp ${hasTemperature ? '' : 'opacity-35'}`} />
     <span className={`shrink-0 font-semibold ${hasTemperature ? 'text-subtitulo' : 'text-suave'} ${ignored ? 'line-through opacity-60' : ''}`}>
       {hasTemperature ? measurementDisplay(selected) : '-'}
