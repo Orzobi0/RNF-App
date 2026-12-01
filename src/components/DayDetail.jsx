@@ -21,6 +21,8 @@ import {
   Plus,
   ChevronDown,
   Maximize2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PeakModeButton } from '@/components/ui/peak-mode-button';
@@ -53,6 +55,9 @@ const DayDetail = ({
   canNextDay = false,
   displayMode = 'monthly',
   integrated = false,
+  dailyNavigation = false,
+  isToday = false,
+  onReturnToday,
   onExpand,
   showYear = false,
   isProcessing,
@@ -435,6 +440,13 @@ const footerIconButtonClass =
   return (
   <>
   <div id={displayMode === 'detail' ? undefined : id} className={cn('w-full', integrated ? 'border-t border-rose-100 p-3' : 'rounded-3xl border border-rose-200/70 bg-white p-4 shadow-[0_3px_10px_rgba(216,92,112,0.04)] sm:p-5', displayMode === 'detail' && 'hidden')}>
+      {dailyNavigation && (
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <button type="button" aria-label="Día anterior" onClick={onPreviousDay} disabled={!canPreviousDay || isProcessing} className="flex h-9 w-9 items-center justify-center rounded-full border border-rose-100 text-[#863B56] disabled:opacity-30 focus-visible:ring-2 focus-visible:ring-rose-300"><ChevronLeft className="h-4 w-4" /></button>
+          <p className="text-sm font-semibold text-titulo">{isToday ? 'Registro de hoy' : 'Registro seleccionado'}</p>
+          <button type="button" aria-label="Día siguiente" onClick={onNextDay} disabled={!canNextDay || isProcessing} className="flex h-9 w-9 items-center justify-center rounded-full border border-rose-100 text-[#863B56] disabled:opacity-30 focus-visible:ring-2 focus-visible:ring-rose-300"><ChevronRight className="h-4 w-4" /></button>
+        </div>
+      )}
       {/* Cabecera: fecha + día ciclo + badge pico | botón pico + símbolo */}
 <div className="flex items-center gap-2.5">
   <div className="min-w-0 flex-1">
@@ -725,6 +737,7 @@ const footerIconButtonClass =
           />
         </motion.button>
       )}
+      {dailyNavigation && !isToday && <button type="button" onClick={onReturnToday} className="mx-auto mt-2 block min-h-9 rounded-lg px-3 text-xs text-[#863B56] focus-visible:ring-2 focus-visible:ring-rose-300">Volver a hoy</button>}
       <div className="flex justify-end">
         <button type="button" onClick={() => onExpand ? onExpand() : setFullOpen(true)}
           aria-label="Ver detalle" className="inline-flex min-h-11 items-center gap-2 text-xs text-subtitulo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200">
