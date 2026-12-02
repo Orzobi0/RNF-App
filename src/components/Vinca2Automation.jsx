@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { useThermometerMetadata } from '@/contexts/ThermometerMetadataContext';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { ChevronRight, Thermometer } from 'lucide-react';
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import Vinca2ThermometerDrawing from '@/components/Vinca2ThermometerDrawing';
 
 function useModeChoice(deviceKey, onChosen) {
@@ -20,29 +21,48 @@ function useModeChoice(deviceKey, onChosen) {
     finally { lock.current = false; setBusy(false); }
   };
   const values = metadata.devices[deviceKey];
-  return { mode: values?.incorporationMode === 'automatic' && values?.automaticConsent === 'v2' ? 'automatic' : 'manual', busy, error, choose };
+  return { mode: values?.incorporationMode === 'automatic' && values?.automaticConsent === 'v2' ? 'automatic' : 'manual', busy, error, choose, clearError: () => setError('') };
 }
 
 export function Vinca2IncorporationSettings({ deviceKey }) {
-  const { mode, busy, error, choose } = useModeChoice(deviceKey);
-  return <fieldset disabled={busy} className="space-y-3 border-t border-slate-100 py-4">
-    <legend className="pt-4 text-sm font-semibold text-titulo">Incorporación de temperaturas</legend>
-    {[
-      ['manual', 'Manual', 'Revisas y confirmas cada temperatura recibida.'],
-      ['automatic', 'Automática', 'FertiliApp incorpora las temperaturas recientes que cumplen las condiciones de seguridad.'],
-    ].map(([value, title, description]) => <label key={value} className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm">
-      <input type="radio" name={`incorporation-${deviceKey}`} value={value} checked={mode === value}
-        onChange={() => choose(value)} className="mt-1 accent-rose-600" />
-      <span><span className="block font-semibold">{title}</span><span className="text-slate-600">{description}</span></span>
-    </label>)}
-    {mode === 'automatic' && <div className="space-y-2 text-xs text-slate-600">
-      <p>Las lecturas dudosas seguirán apareciendo en Temperaturas pendientes.</p>
-      <p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-900">Modo Automático confirmado. Prepararemos y verificaremos el reloj para las próximas mediciones. Solo se incorporan lecturas de hoy o ayer con reloj comprobado y sin posibles duplicados.</p>
-    </div>}
-    <p className="text-xs text-slate-500">Esta opción actúa cuando FertiliApp recibe una temperatura por Bluetooth. No permite recibirla con la aplicación completamente cerrada.</p>
-    {busy && <p role="status" className="text-xs">Guardando preferencia…</p>}
-    {error && <p role="alert" className="text-xs text-amber-900">{error}</p>}
-  </fieldset>;
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState('manual');
+  const { mode, busy, error, choose, clearError } = useModeChoice(deviceKey, () => setOpen(false));
+  const changeOpen = next => {
+    if (busy) return;
+    if (next) { setDraft(mode); clearError(); }
+    setOpen(next);
+  };
+  return <Dialog open={open} onOpenChange={changeOpen}>
+    <DialogTrigger asChild>
+      <button type="button" className="flex min-h-14 w-full items-center gap-2 py-4 text-left text-sm focus-visible:outline-2 focus-visible:outline-rose-400">
+        <Thermometer className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 flex-1">Incorporación de temperaturas</span>
+        <span className="shrink-0 text-xs text-slate-500">{mode === 'automatic' ? 'Automática' : 'Manual'}</span>
+        <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </button>
+    </DialogTrigger>
+    <DialogContent hideClose={busy} className="max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-32px)] w-[calc(100%-32px)] max-w-md overflow-y-auto rounded-2xl bg-white p-4 [&>button.absolute]:flex [&>button.absolute]:h-11 [&>button.absolute]:w-11 [&>button.absolute]:items-center [&>button.absolute]:justify-center [&>button.absolute]:right-1 [&>button.absolute]:top-1 motion-reduce:animate-none">
+      <DialogHeader className="pr-9 text-left">
+        <DialogTitle className="text-xl text-titulo">Incorporación de temperaturas</DialogTitle>
+        <DialogDescription>Elige cómo incorporar las temperaturas de este termómetro.</DialogDescription>
+      </DialogHeader>
+      <fieldset disabled={busy} className="space-y-3">
+        <legend className="sr-only">Modo de incorporación</legend>
+        {[
+          ['manual', 'Manual', 'Revisa y confirma cada temperatura recibida antes de incorporarla a tus registros.'],
+          ['automatic', 'Automática', 'FertiliApp incorpora automáticamente las temperaturas recientes que puede verificar correctamente. Las que necesiten revisión quedarán en Temperaturas pendientes.'],
+        ].map(([value, title, description]) => <label key={value} className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${draft === value ? 'border-rose-200 bg-rose-50/50' : 'border-slate-200'}`}>
+          <input type="radio" name={`incorporation-${deviceKey}`} value={value} checked={draft === value}
+            onChange={() => setDraft(value)} className="mt-1 accent-rose-600" />
+          <span><span className="block font-semibold text-titulo">{title}</span><span className="text-slate-600">{description}</span></span>
+        </label>)}
+      </fieldset>
+      {draft === 'automatic' && <p className="text-xs text-slate-500">Solo se incorporan lecturas de hoy o ayer, con el reloj comprobado y sin posibles duplicados. Al activar este modo se preparará y verificará el reloj para las próximas mediciones.</p>}
+      {error && <p role="alert" className="text-xs text-amber-900">{error}</p>}
+      <Button className="min-h-11 w-full rounded-xl" disabled={busy || draft === mode} onClick={() => choose(draft)}>{busy ? 'Guardando…' : 'Guardar'}</Button>
+    </DialogContent>
+  </Dialog>;
 }
 
 export function Vinca2AutomationPrompt({ deviceKey, open, onClose }) {

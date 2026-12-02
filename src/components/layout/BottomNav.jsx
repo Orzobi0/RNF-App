@@ -29,7 +29,7 @@ const BottomNav = () => {
 
 return (
   <nav
-  className="fixed -bottom-px left-0 right-0 z-50 h-[calc(var(--bottom-nav-safe)+1px)] overflow-hidden rounded-t-3xl border-fertiliapp-suave bg-white shadow-[0_-8px_24px_rgba(244,114,182,0.12)]"
+  className="fixed -bottom-px left-0 right-0 z-50 h-[calc(var(--bottom-nav-safe)+1px)] overflow-hidden rounded-t-3xl border-fertiliapp-suave bg-white shadow-[0_-4px_12px_rgba(51,65,85,0.06)]"
   aria-label="Navegación inferior"
 >
     {/* Fondo sólido para cubrir también la safe area del iPhone */}

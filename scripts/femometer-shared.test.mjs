@@ -1596,13 +1596,17 @@ test('technical diagnostics are collapsed by default and rendering never calls t
   harness.cleanup();
 });
 
-test('Vinca configuration distinguishes clock states and opens the shared clock dialog', async () => {
+test('Vinca configuration shows only clock warnings and opens the shared clock dialog', async () => {
   const h = await vincaPanelFixture({ remembered: true, status: 'listening', capabilities: { clockRead: true, clockSync: true } });
   h.ble.sessionRef.current = { readClock: async () => h.calls.push('read'), syncClock: async () => h.calls.push('sync') };
-  for (const [state, label] of [['unknown', 'Sin verificar'], ['read_correct', 'Parece correcto'], ['synchronized_verified', 'Verificado'], ['misaligned', 'Desajustado']]) {
+  for (const state of ['unknown', 'read_correct', 'synchronized_verified']) {
     h.ble.clockHistory = { state };
-    assert.ok(JSON.stringify(h.button('Reloj')).includes(label));
+    assert.doesNotMatch(JSON.stringify(h.button('Reloj')), /Sin verificar|Parece correcto|Verificado|Desajustado/);
   }
+  h.ble.clockHistory = { state: 'misaligned' };
+  assert.match(JSON.stringify(h.button('Reloj')), /Desajustado/);
+  h.ble.sessionState.clockError = { code: 'CLOCK_TIMEOUT' };
+  assert.match(JSON.stringify(h.button('Reloj')), /Revisar reloj/);
   assert.equal(h.button('Leer reloj'), undefined);
   assert.equal(h.button('Sincronizar fecha y hora'), undefined);
   h.button('Reloj').props.onClick();
@@ -3488,6 +3492,44 @@ test('B: prompt close writes no mode, explicit buttons serialize and server erro
   assert.deepEqual(calls, [['v', 'automatic']]);
   wait.reject(Error('offline')); await saving; tree = render();
   assert.equal(closed, 1); assert.ok(treeNodes(tree).some(node => node.props.role === 'alert'));
+  h.cleanup();
+});
+
+test('incorporation settings only save explicit changes and keep the confirmed mode on the row', async () => {
+  const h = hooks(); const calls = []; let fail = false;
+  const devices = { v: { incorporationMode: 'manual' } };
+  const { Vinca2IncorporationSettings } = await loadFrontend('src/components/Vinca2Automation.jsx', {
+    ...h.bindings, Button: 'button', Dialog: 'dialog', DialogTrigger: 'trigger', DialogContent: 'content',
+    DialogHeader: 'header', DialogTitle: 'title', DialogDescription: 'description', ChevronRight: 'icon', Thermometer: 'icon',
+    useThermometerMetadata: () => ({ devices, chooseIncorporationMode: async (key, mode) => {
+      calls.push([key, mode]); if (fail) throw Error('offline');
+      devices[key] = { incorporationMode: mode, automaticConsent: mode === 'automatic' ? 'v2' : null };
+    } }),
+  }, ['Vinca2IncorporationSettings']);
+  const render = () => h.render(() => ({ props: { value: Vinca2IncorporationSettings({ deviceKey: 'v' }) } }));
+  const nodes = () => treeNodes(render());
+  const choose = value => nodes().find(n => n.type === 'input' && n.props.value === value).props.onChange();
+  const save = () => nodes().filter(n => n.type === 'button').at(-1);
+  const row = () => nodes().find(n => n.type === 'trigger');
+  assert.equal(render().props.open, false);
+  assert.match(JSON.stringify(row()), /Manual/);
+  render().props.onOpenChange(true);
+  assert.equal(save().props.disabled, true);
+  choose('automatic');
+  assert.deepEqual(calls, []);
+  assert.match(JSON.stringify(row()), /Manual/);
+  render().props.onOpenChange(false);
+  render().props.onOpenChange(true);
+  assert.equal(save().props.disabled, true);
+  choose('automatic'); fail = true;
+  await save().props.onClick();
+  assert.equal(render().props.open, true);
+  assert.ok(nodes().some(n => n.props.role === 'alert'));
+  assert.match(JSON.stringify(row()), /Manual/);
+  fail = false; await save().props.onClick();
+  assert.equal(render().props.open, false);
+  assert.match(JSON.stringify(row()), /Automática/);
+  assert.deepEqual(calls, [['v', 'automatic'], ['v', 'automatic']]);
   h.cleanup();
 });
 

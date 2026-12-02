@@ -72,15 +72,8 @@ const Vinca2Panel = ({ deviceKey } = {}) => {
   const recover = sessionState.gattReconnectRequired || sessionState.volumeReconnectRequired || sessionState.measurementModeReconnectRequired;
   const primaryLabel = sessionState.configurationBusy ? 'Preparando ajustes…' : busy ? (['checking', 'searching', 'connecting', 'inspecting', 'binding', 'stopping'].includes(status) ? vinca2StatusText(status, sessionState) : 'Preparando…')
     : listening ? recover ? 'Recuperar conexión' : (vinca ? 'Reconectar' : 'Reiniciar escucha') : retry ? 'Reintentar' : 'Conectar';
-  const clockLabel = sessionState.boundProtocol === 'easyhome-ebt300'
-  ? sessionState.clockResult?.writeAccepted
-    ? 'Ajuste enviado'
-    : 'Sin verificar'
-  : ({
-      synchronized_verified: 'Verificado',
-      read_correct: 'Parece correcto',
-      misaligned: 'Desajustado',
-    })[clockHistory?.state] || 'Sin verificar';
+  const clockWarning = sessionState.clockError ? 'Revisar reloj'
+    : clockHistory?.state === 'misaligned' ? 'Desajustado' : null;
   const volumeLabels = { low: 'Bajo', medium: 'Medio', high: 'Alto' };
   const volumeResult = listening && sessionState.volumeResult?.commandsAccepted ? sessionState.volumeResult : null;
   const volumeReady = listening && sessionState.listenerResult?.connectionReady && sessionState.listenerResult?.indicationsActive;
@@ -97,20 +90,22 @@ const canReadDeviceInfo =
   const rowClass = 'flex min-h-14 w-full items-center gap-3 py-4 text-left text-sm disabled:opacity-50';
   return <div id="bluetooth-readings" className="min-w-0 text-slate-700">
     <div className="flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-white p-3">
-            {vinca || model === 'EBT-300' ? (
-        <img
-          src={vinca ? '/images/vinca2.jpg' : '/images/EBT300.png'}
-          alt={vinca ? 'Femometer Vinca 2' : 'Easy@Home EBT-300'}
-          width="56"
-          height="88"
-          className="h-20 w-12 shrink-0 object-contain"
-        />
-      ) : (
-        <Thermometer className="h-12 w-12 shrink-0" aria-hidden="true" />
-      )}
+      <div className="relative flex h-20 w-12 shrink-0 items-center justify-center">
+        {vinca || model === 'EBT-300' ? (
+          <img
+            src={vinca ? '/images/vinca2.jpg' : '/images/EBT300.png'}
+            alt={vinca ? 'Femometer Vinca 2' : 'Easy@Home EBT-300'}
+            width="56"
+            height="88"
+            className="h-full w-full object-contain"
+          />
+        ) : (
+          <Thermometer className="h-12 w-12 shrink-0" aria-hidden="true" />
+        )}
+        {remembered && <span role="img" aria-label="Vinculado" className="absolute -bottom-0.5 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500"><Link2 className="h-3 w-3" aria-hidden="true" /></span>}
+      </div>
       <div className="min-w-0 flex-1">
         <ThermometerName className="text-xl font-semibold text-titulo" device={{ deviceKey: deviceKey ?? sharedState.deviceKey, model, name: sessionState.boundName }} />
-        <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">{remembered && <><Link2 className="h-3 w-3" aria-hidden="true" />Vinculado</>}</p>
                 {sessionState.boundCompatibility === 'experimental' && (
           <p className="text-xs text-slate-500">
             {sessionState.boundProtocol === 'health-thermometer'
@@ -123,11 +118,9 @@ const canReadDeviceInfo =
           <p
             role="status"
             className={`min-w-0 text-sm ${
-              retry
-                ? 'text-amber-800'
-                : listening && !sessionState.configurationBusy
-                  ? 'text-fertiliapp-fuerte'
-                  : 'text-slate-600'
+              healthyListening
+                ? 'font-medium text-green-700'
+                : 'text-slate-600'
             }`}
           >
             {healthyListening && (
@@ -188,7 +181,6 @@ const canReadDeviceInfo =
     </div>
     {busy && <p role="status" className="py-2 text-xs text-slate-600">{blockingReason}. {searching ? 'Puedes cancelar la búsqueda.' : 'Conectar, Reconectar y Detener esperan a que termine; no se interrumpen escrituras pendientes.'}</p>}
     {metadata.error && <p role="status" className="text-xs text-amber-800">{metadata.error}</p>}
-    {vinca && remembered && <Vinca2IncorporationSettings key={deviceKey ?? sharedState.deviceKey} deviceKey={deviceKey ?? sharedState.deviceKey} />}
     {(actionError || sessionState.error) && <div role="alert" className="mb-4 text-sm text-amber-800">
       <p>{actionError || sessionState.error?.message || 'No se pudo conectar. Vuelve a intentarlo.'}</p>
       {sessionState.error?.code === 'PERMISSION_NOT_GRANTED' && <p>Permite el acceso a Bluetooth al reintentar. Si el móvil ya no lo solicita, revisa los permisos de FertiliApp en los ajustes del teléfono.</p>}
@@ -227,6 +219,7 @@ const canReadDeviceInfo =
     <section aria-labelledby="vinca-configuration" className="mt-4 rounded-2xl border border-slate-200/70 bg-white px-4 pt-3">
       <h3 id="vinca-configuration" className="text-base font-semibold text-titulo">Configuración</h3>
       <div className="divide-y divide-slate-100">
+        {vinca && remembered && <Vinca2IncorporationSettings key={deviceKey ?? sharedState.deviceKey} deviceKey={deviceKey ?? sharedState.deviceKey} />}
                 {(capabilities?.clockRead || capabilities?.clockSync || (!listening && vinca)) && (
           <button
             type="button"
@@ -239,13 +232,7 @@ const canReadDeviceInfo =
               aria-hidden="true"
             />
             <span className="flex-1">Reloj</span>
-            <span className={`text-xs ${
-              clockHistory?.state === 'misaligned' || sessionState.clockError
-                ? 'text-amber-700'
-                : 'text-slate-500'
-            }`}>
-              {clockLabel}
-            </span>
+            {clockWarning && <span className="text-xs text-amber-700">{clockWarning}</span>}
             <ChevronRight
               className="h-4 w-4 shrink-0"
               aria-hidden="true"

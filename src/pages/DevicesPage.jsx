@@ -109,21 +109,24 @@ export function DevicesPage() {
     })}`}
     className="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200/70 bg-white p-3 transition-colors active:bg-slate-100 focus-visible:outline-2 focus-visible:outline-rose-400"
   >
-                {device.model === 'BM-Vinca2' || device.model === 'EBT-300' ? (
-          <img
-            src={device.model === 'BM-Vinca2'
-              ? '/images/vinca2.jpg'
-              : '/images/EBT300.png'}
-            alt={device.model === 'BM-Vinca2'
-              ? 'Femometer Vinca 2'
-              : 'Easy@Home EBT-300'}
-            width="56"
-            height="88"
-            className="h-16 w-12 shrink-0 object-contain"
-          />
-        ) : (
-          <Thermometer className="h-8 w-8 shrink-0" aria-hidden="true" />
-        )}
+        <div className="relative flex h-16 w-12 shrink-0 items-center justify-center">
+          {device.model === 'BM-Vinca2' || device.model === 'EBT-300' ? (
+            <img
+              src={device.model === 'BM-Vinca2'
+                ? '/images/vinca2.jpg'
+                : '/images/EBT300.png'}
+              alt={device.model === 'BM-Vinca2'
+                ? 'Femometer Vinca 2'
+                : 'Easy@Home EBT-300'}
+              width="56"
+              height="88"
+              className="h-full w-full object-contain"
+            />
+          ) : (
+            <Thermometer className="h-8 w-8 shrink-0" aria-hidden="true" />
+          )}
+          <span role="img" aria-label="Vinculado" className="absolute -bottom-0.5 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500"><Link2 className="h-3 w-3" aria-hidden="true" /></span>
+        </div>
         <div className="min-w-0 flex-1">
           <div className="font-semibold text-titulo break-words">
   {thermometerName({
@@ -131,9 +134,8 @@ export function DevicesPage() {
     ...metadata.devices[device.deviceKey],
   })}
 </div>
-          <span className="flex items-center gap-1 text-xs text-slate-500"><Link2 className="h-3 w-3" aria-hidden="true" />Vinculado</span>
-          <span className="block text-xs text-slate-500">{device.compatibility === 'experimental' ? 'Experimental' : ''}</span>
-          <span className="block text-sm text-slate-600">{device.deviceKey === ble.sessionState.deviceKey ? vinca2StatusText(status, ble.sessionState) : 'Desconectado'}</span>
+          {device.compatibility === 'experimental' && <span className="block text-xs text-slate-500">Experimental</span>}
+          <span className={`block text-sm ${device.deviceKey === ble.sessionState.deviceKey && listening && ble.sessionState.listenerResult?.connectionReady === true && ble.sessionState.listenerResult?.indicationsActive === true && !ble.sessionState.gattReconnectRequired && !ble.sessionState.volumeReconnectRequired && !ble.sessionState.measurementModeReconnectRequired ? 'font-medium text-green-700' : 'text-slate-600'}`}>{device.deviceKey === ble.sessionState.deviceKey ? vinca2StatusText(status, ble.sessionState) : 'Desconectado'}</span>
                 </div>
 
         <ChevronRight
