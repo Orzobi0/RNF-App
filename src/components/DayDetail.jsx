@@ -181,6 +181,25 @@ const hasPersistedRecord = Boolean(persistedRecord);
       return null;
     }
   }, [isoDate]);
+  const compactFormattedDate = useMemo(() => {
+  if (!isoDate) return null;
+
+  try {
+    const date = parseISO(isoDate);
+    const includeYear =
+      showYear || date.getFullYear() !== new Date().getFullYear();
+
+    const label = format(
+      date,
+      includeYear ? 'EEE, d MMM yyyy' : 'EEE, d MMMM',
+      { locale: es }
+    );
+
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  } catch {
+    return formattedDate;
+  }
+}, [isoDate, showYear, formattedDate]);
   const { mode: peakMode } = useMemo(
   () =>
     computePeakState({
@@ -451,21 +470,29 @@ const footerIconButtonClass =
       {/* Cabecera: fecha + día ciclo + badge pico | botón pico + símbolo */}
 <div className="flex items-center gap-2.5">
   <div className="min-w-0 flex-1">
-  <div className="flex items-center gap-1.5">
-    <p className="truncate text-[1.05rem] font-semibold leading-tight text-subtitulo sm:text-lg">
-        {formattedDate}
-        {cycleDay ? ` · Día ${cycleDay}` : ''}
-      </p>
+  <p
+    className="truncate text-[16px] font-semibold leading-[18px] text-titulo"
+    title={formattedDate ?? undefined}
+  >
+    {compactFormattedDate}
+  </p>
+
+  {(cycleDay != null || peakIndicatorLabel) && (
+    <div className="mt-0.5 flex h-5 items-center gap-1.5">
+      {cycleDay != null && (
+        <span className="text-[13px] font-medium leading-none text-subtitulo">
+          Día {cycleDay}
+        </span>
+      )}
 
       {peakIndicatorLabel && (
-        <span
-  className="inline-flex h-6 shrink-0 items-center rounded-lg border border-rose-200/80 bg-rose-50/80 px-1.5 text-[10px] font-semibold leading-none text-rose-700 shadow-none"
->
-  {peakIndicatorLabel}
-</span>
+        <span className="inline-flex h-5 shrink-0 items-center rounded-lg border border-rose-200/80 bg-rose-50/80 px-1.5 text-[10px] font-semibold leading-none text-rose-700 shadow-none">
+          {peakIndicatorLabel}
+        </span>
       )}
     </div>
-  </div>
+  )}
+</div>
 
   <div className="ml-auto flex shrink-0 items-center gap-2">
     <div className="origin-right scale-[0.76]">

@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Baby,
+  CalendarPlus,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import CycleDatesEditor from '@/components/CycleDatesEditor';
@@ -63,6 +64,7 @@ const CycleOverviewCard = ({
   onTogglePeak = () => {},
   currentPeakIsoDate,
   onEditStartDate = () => {},
+  onOpenNewCycle = () => {},
   handleOpenCpmDialog = () => {},
   handleOpenT8Dialog = () => {},
   cpmMetric = {},
@@ -360,13 +362,19 @@ const getCycleStatusTone = (status) => {
   )}
 </div>
           <div className="grid min-h-[145px] grid-cols-[minmax(0,1fr)_minmax(0,43%)] items-center gap-1.5 max-[365px]:min-h-[125px]">
-            <div className="min-w-0">
-              <p className="mb-2.5 text-sm font-medium leading-snug text-[#704554]">{format(parseISO(todayIsoDate), 'EEEE, d MMMM', { locale: es })}</p>
+  <div className="min-w-0 self-start pt-3">
+    <p className="mb-2.5 text-[15px] font-medium leading-snug text-[#704554]">{format(parseISO(todayIsoDate), 'EEEE, d MMMM', { locale: es })}</p>
               <p className="flex items-baseline gap-2 leading-none text-fertiliapp-fuerte"><span className="text-[21px] font-medium">Día</span><strong className="text-[49px] font-semibold tracking-tight">{cycleData.currentDay}</strong></p>
               <div className="mt-2 flex flex-wrap items-center gap-1">
-                <button type="button" onClick={onEditStartDate} title="Editar fecha de inicio del ciclo" className="inline-flex min-h-9 items-center gap-1 text-xs text-[#863B56] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300">
-                  <Edit className="h-3.5 w-3.5" aria-hidden="true" />Ciclo actual
-                </button>
+                <button
+  type="button"
+  onClick={onOpenNewCycle}
+  title="Iniciar un nuevo ciclo"
+  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg text-xs text-[#863B56] transition-colors active:bg-white/70 active:text-fertiliapp-fuerte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+>
+  <CalendarPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+  Nuevo ciclo
+</button>
                 <CycleAvailabilityIndicator />
                 {cycleData.postpartumMode && <Badge className="border-rose-200 bg-rose-50 p-1 text-rose-600" aria-label="Modo postparto activado" title="Modo postparto activado"><Baby className="h-4 w-4" aria-hidden="true" /></Badge>}
               </div>
@@ -395,6 +403,7 @@ const getCycleStatusTone = (status) => {
   <DayDetail
     integrated
     dailyNavigation
+    showYear={cycleData.startDate.slice(0, 4) !== todayIsoDate.slice(0, 4)}
     isToday={selectedDate === todayIsoDate}
     onReturnToday={() => selectDate(todayIsoDate)}
     isoDate={resolvedActivePoint.isoDate}
@@ -1339,6 +1348,7 @@ const handleConfirmDeleteRecord = useCallback(async () => {
   onTogglePeak={handleTogglePeakFromDashboard}
   currentPeakIsoDate={currentPeakIsoDate}
   onEditStartDate={handleOpenStartDateEditor}
+  onOpenNewCycle={() => handleOpenNewCycleDialog()}
   handleOpenCpmDialog={handleOpenCpmDialog}
   handleOpenT8Dialog={handleOpenT8Dialog}
   cpmMetric={cpmMetric}

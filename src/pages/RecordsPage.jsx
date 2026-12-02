@@ -1994,7 +1994,10 @@ const handleNextCalendarMonth = useCallback(() => {
               isoDate={selectedDate}
               displayMode={recordsViewMode}
               integrated
-              showYear={!isCurrentCycle}
+              showYear={
+                !isCurrentCycle ||
+                cycle?.startDate?.slice(0, 4) !== format(new Date(), 'yyyy')
+              }
               onExpand={() => setRecordsViewMode('detail')}
               cycleDay={selectedDayData?.cycleDay ?? null}
               details={selectedDayDetails}

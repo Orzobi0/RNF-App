@@ -147,6 +147,12 @@ function DashboardCycleRing({ currentDay, selectedDay, rangeStartDay, days = [] 
           return <text key={`peak-${s.day}`} x={x} y={y + 3.7} textAnchor="middle" fontSize="11"
             fontWeight="700" fill="#6F233B" stroke="#FFFFFF" strokeWidth=".9" paintOrder="stroke">{s.peak === 'P' ? '×' : s.peak}</text>;
         })}
+        {/* Separador fijo entre el primer y último día del intervalo. */}
+{radialLine(INNER - 2, OUTER + 2, -90, {
+  stroke: '#A67589',
+  strokeWidth: 2.4,
+  strokeLinecap: 'round',
+})}
         {today && radialLine(OUTER + 2, OUTER + 6, today.mid, { stroke: '#D45870', strokeWidth: 2.4, strokeLinecap: 'round' })}
         {selected && <path d={`M${point(INNER - 2, selected.mid).join(' ')} L${point(INNER - 8, selected.mid - 4).join(' ')} L${point(INNER - 8, selected.mid + 4).join(' ')} Z`} fill="#863B56" />}
         <text x={CENTER} y={CENTER - 3} textAnchor="middle" fill="#704554" fontSize="20" fontWeight="600">{firstDay}–{lastDay}</text>
