@@ -96,13 +96,29 @@ const CycleOverviewCard = ({
     cycleDay: selectedDay,
     peakStatus: peakStatuses[selectedDate] ?? null,
   };
-  const ringDays = Array.from({ length: 28 }, (_, index) => {
-    const day = Math.max(1, cycleData.currentDay - 27) + index;
-    const isoDate = format(addDays(cycleStartDate, day - 1), 'yyyy-MM-dd');
-    const record = cycleRecords.find(record => record.isoDate === isoDate);
-    return { day, hasRecord: Boolean(record), symbol: record?.fertility_symbol ?? null,
-      peakStatus: peakStatuses[isoDate] ?? null };
-  });
+  // Ventanas de 28 días: la última por defecto;
+// retrocede por tramos al consultar días antiguos.
+const latestRingStart = Math.max(1, cycleData.currentDay - 27);
+
+const ringStartDay = Math.max(
+  1,
+  latestRingStart - 28 * Math.ceil(
+    Math.max(0, latestRingStart - selectedDay) / 28
+  )
+);
+
+const ringDays = Array.from({ length: 28 }, (_, index) => {
+  const day = ringStartDay + index;
+  const isoDate = format(addDays(cycleStartDate, day - 1), 'yyyy-MM-dd');
+  const record = cycleRecords.find(record => record.isoDate === isoDate);
+
+  return {
+    day,
+    hasRecord: Boolean(record),
+    symbol: record?.fertility_symbol ?? null,
+    peakStatus: peakStatuses[isoDate] ?? null
+  };
+});
   const changeExpandedDetailDay = (step) => {
     const date = format(addDays(parseISO(selectedDate), step), 'yyyy-MM-dd');
     if (date >= cycleData.startDate && date <= todayIsoDate) selectDate(date);
@@ -325,7 +341,7 @@ const getCycleStatusTone = (status) => {
 
   return (
     <div className="relative flex flex-col gap-4">
-      <section className="relative overflow-hidden rounded-[24px] border border-[#E9D8DF] bg-white shadow-[0_10px_28px_rgba(142,89,120,0.08),0_2px_8px_rgba(142,89,120,0.05)]">
+      <section className="relative overflow-hidden rounded-[24px] border border-[#E5D3DB] bg-white shadow-[0_10px_30px_rgba(142,89,120,0.09),0_2px_10px_rgba(142,89,120,0.05)]">
         <div
   aria-hidden="true"
   className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[220px] bg-[linear-gradient(180deg,rgba(255,255,255,0.38),rgba(255,255,255,0)_58%)]"
@@ -357,10 +373,11 @@ const getCycleStatusTone = (status) => {
             </div>
             <div className="flex min-w-0 flex-col items-center">
   <DashboardCycleRing
-    currentDay={cycleData.currentDay}
-    selectedDay={selectedDay}
-    days={ringDays}
-  />
+  currentDay={cycleData.currentDay}
+  selectedDay={selectedDay}
+  rangeStartDay={ringStartDay}
+  days={ringDays}
+/>
 
   <button
     type="button"

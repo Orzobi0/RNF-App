@@ -55,9 +55,14 @@ test('Dashboard permanente: hoy, límites, fecha vacía editable y volver a hoy'
   assert.equal(h.calls[0][0].isoDate, h.props.cycleData.startDate);
   assert.equal(h.calls[0][0].cycleDay, 1);
   assert.equal(h.ring().currentDay, 40);
-  assert.equal(h.ring().days[0].day, 13);
-  h.detail().onReturnToday();
-  assert.equal(h.detail().isToday, true);
+  assert.equal(h.ring().days[0].day, 1);
+assert.equal(h.ring().rangeStartDay, 1);
+
+h.detail().onReturnToday();
+
+assert.equal(h.detail().isToday, true);
+assert.equal(h.ring().days[0].day, 13);
+assert.equal(h.ring().rangeStartDay, 13);
   assert.equal(h.render().filter(n => n.type === 'DayDetail').length, 1);
   assert.equal(h.render().filter(n => n.type === 'DashboardBluetoothStatus').length, 1);
 });
