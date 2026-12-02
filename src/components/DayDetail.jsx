@@ -32,6 +32,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { normalizeStoredPreferences, PREFERENCE_DEFAULTS } from '@/lib/preferences';
 import { cn } from '@/lib/utils';
 const DayDetail = ({
+  confirmationScope,
   id,
   isoDate,
   cycleDay,
@@ -465,7 +466,7 @@ const footerIconButtonClass =
   // Tarjeta compacta pero más alta, usando el espacio disponible
   return (
   <>
-  <div id={displayMode === 'detail' ? undefined : id} className={cn('w-full', integrated ? 'border-t border-rose-100 p-3' : 'rounded-3xl border border-rose-200/70 bg-white p-4 shadow-[0_3px_10px_rgba(216,92,112,0.04)] sm:p-5', displayMode === 'detail' && 'hidden')}>
+  <div data-dashboard-scope={confirmationScope} data-dashboard-surface="compact" data-confirm-date={isoDate} id={displayMode === 'detail' ? undefined : id} className={cn('w-full', integrated ? 'border-t border-rose-100 p-3' : 'rounded-3xl border border-rose-200/70 bg-white p-4 shadow-[0_3px_10px_rgba(216,92,112,0.04)] sm:p-5', displayMode === 'detail' && 'hidden')}>
       {dailyNavigation && (
         <div className="mb-3 flex items-center justify-between gap-2">
           <button type="button" aria-label="Día anterior" onClick={onPreviousDay} disabled={!canPreviousDay || isProcessing} className="flex h-9 w-9 items-center justify-center rounded-full border border-rose-100 text-[#863B56] disabled:opacity-30 focus-visible:ring-2 focus-visible:ring-rose-300"><ChevronLeft className="h-4 w-4" /></button>
@@ -503,6 +504,7 @@ const footerIconButtonClass =
   <div className="ml-auto flex shrink-0 items-center gap-2">
     <div className="origin-right scale-[0.76]">
       <PeakModeButton
+        data-confirm-field="peak"
         mode={peakMode}
         size="md"
         onClick={handlePeakToggle}
@@ -514,6 +516,7 @@ const footerIconButtonClass =
 
     <button
       type="button"
+      data-confirm-field="symbol"
       onClick={() => setSymbolOpen(true)}
       className={cn(
         'flex h-7 w-7 items-center justify-center rounded-full border shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200',
@@ -534,6 +537,7 @@ const footerIconButtonClass =
       {/* Cuerpo: 3 filas, más grandes y estructuradas */}
       <div className="mt-3 space-y-2.5">
         <TemperatureMeasurementTrigger
+          confirmationField="temperature"
           compactStyle
           measurements={temperaturesOpen && !temperaturesLoading && !temperaturesError ? temperatureMeasurements : measurementsFromRecord(persistedRecord)}
           ignored={persistedRecord?.ignored} disabled={isProcessing}
@@ -570,7 +574,7 @@ const footerIconButtonClass =
   {...textLayoutProps}
   style={{ borderRadius: 12 }}
   type="button"
-  aria-label="Editar sensación"
+  data-confirm-field="sensation" aria-label="Editar sensación"
   onClick={() => setMucusField('mucusSensation')}
   className={cn(
   detailCellCompactClass,
@@ -606,7 +610,7 @@ const footerIconButtonClass =
   {...textLayoutProps}
   style={{ borderRadius: 12 }}
   type="button"
-  aria-label="Editar apariencia"
+  data-confirm-field="appearance" aria-label="Editar apariencia"
   onClick={() => setMucusField('mucusAppearance')}
   className={cn(
   detailCellCompactClass,
@@ -646,7 +650,7 @@ const footerIconButtonClass =
     style={{ borderRadius: 12 }}
     type="button"
     onClick={() => setObservationsOpen(true)}
-    aria-label="Editar observaciones"
+    data-confirm-field="observations" aria-label="Editar observaciones"
     className={cn(
   detailCellMultilineClass,
   observationsRaw ? 'bg-[#FCFAFE]' : 'bg-white',
@@ -682,6 +686,7 @@ const footerIconButtonClass =
     {showRelationsAction && (
       <button
         type="button"
+        data-confirm-field="relations"
         onClick={handleRelationsToggle}
         disabled={isProcessing}
         className={cn(
@@ -795,6 +800,7 @@ const footerIconButtonClass =
 </div>
     </div>
     {!formOpen && (fullOpen || displayMode === 'detail') && <DayDetailFullScreen
+      confirmationScope={confirmationScope}
       integrated={integrated}
       inline={displayMode === 'detail'}
       id={displayMode === 'detail' ? id : undefined}

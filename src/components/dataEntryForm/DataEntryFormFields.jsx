@@ -1083,7 +1083,7 @@ const [activeSection, setActiveSection] = useState(() => {
   </div>
 )}
 
- <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-1">
+ <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-1">
   <div className="flex flex-wrap items-center gap-1.5">
     <Button
       type="button"

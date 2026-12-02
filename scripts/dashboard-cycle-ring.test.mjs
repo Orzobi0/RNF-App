@@ -76,3 +76,24 @@ test('anillo y cintas no capturan gestos ni son botones', () => {
   assert.equal(svg(header).props['aria-hidden'], 'true');
   assert.equal(select(header, 'path').length, 3);
 });
+
+test('DASH-02: reflejo con geometría existente, limitado al intervalo y bajo juntas y marcas', () => {
+  const a = tree({ confirmationScope: 'scope', days: [
+    { day: 62, isoDate: '2026-12-01', hasRecord: true, symbol: 'white', peakStatus: 'P' },
+    { day: 63, isoDate: '2026-12-02', hasRecord: true, symbol: 'spot' },
+    { day: 1, isoDate: '2026-10-01', hasRecord: true, symbol: 'green' },
+  ] });
+  const all = nodes(a);
+  const reflections = select(a, 'path').filter(n => n.props.className === 'segment-confirmation');
+  assert.equal(reflections.length, 2);
+  for (const [i, day] of [62, 63].entries()) {
+    assert.equal(reflections[i].props.d, segments(a).find(n => n.props.key === day).props.d);
+    assert.match(reflections[i].props.fill, /dashboard-ring-gloss-/);
+    assert.ok(all.indexOf(reflections[i]) < all.findIndex(n => n.type === 'line'));
+  }
+  assert.match(segments(a).find(n => n.props.key === 63).props.fill, /dashboard-ring-spot-/);
+  assert.ok(select(a, 'text').some(n => textOf(n) === '×'));
+  const ribbons = DashboardHeaderRibbons({ confirmationScope: 'scope' });
+  assert.equal(svg(ribbons).props['data-dashboard-scope'], 'scope');
+  assert.ok(select(ribbons, 'path').every(n => n.props.className === 'ribbon'));
+});

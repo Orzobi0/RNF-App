@@ -88,11 +88,12 @@ export const TemperatureMeasurementTrigger = ({
   ignored,
   loading = false,
   compactStyle = false,
+  confirmationField,
 }) => {
   const valid = normalizeMeasurements(measurements);
   const selected = valid.find((m) => m.selected);
   const hasTemperature = Boolean(selected);
-  return <button type="button" onClick={onClick} disabled={disabled} aria-busy={loading} aria-label={loading ? "Cancelar carga de temperaturas" : hasTemperature ? "Gestionar temperaturas" : "Añadir temperatura"}
+  return <button data-confirm-field={confirmationField} type="button" onClick={onClick} disabled={disabled} aria-busy={loading} aria-label={loading ? "Cancelar carga de temperaturas" : hasTemperature ? "Gestionar temperaturas" : "Añadir temperatura"}
     className={`relative flex min-h-[44px] w-full items-center gap-1.5 border px-3 py-2 text-left text-sm focus-visible:ring-2 focus-visible:ring-rose-300 disabled:opacity-50 ${
   compactStyle
     ? `rounded-xl border-slate-200/80 ${
@@ -385,7 +386,7 @@ export default function TemperatureMeasurementsSheet({ open, onOpenChange, isoDa
                       </div>
                     </div>
                   )}
-                  <div className="flex flex-wrap items-center gap-2 border-t border-slate-200/70 pt-2">
+                  <div className="flex flex-wrap items-center gap-2 pt-2">
                     <Button
                       type="button" size="sm" variant="ghost" aria-pressed={correctionOpen}
                       onPointerDown={(event) => {

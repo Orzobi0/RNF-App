@@ -194,7 +194,7 @@ const DataEntryForm = ({
     <motion.form
   ref={formRef}
   onSubmit={handleSubmit}
-  className="flex h-[92dvh] max-h-[92dvh] min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-[0_16px_48px_rgba(112,69,84,0.16)]"
+  className="flex h-[92dvh] max-h-[92dvh] min-h-0 w-full flex-col overflow-hidden rounded-[24px] border border-[#E5D3DB] bg-white shadow-[0_0_0_1px_#FFFFFFB3,0_14px_40px_rgba(112,69,84,0.18),0_3px_10px_rgba(142,89,120,0.10)]"
   initial={{ opacity: 0, y: -20 }}
   animate={{ opacity: 1, y: 0 }}
   transition={{ duration: 0.18, ease: 'easeOut' }}

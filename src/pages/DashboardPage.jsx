@@ -1,6 +1,9 @@
+import useDashboardConfirmation from '@/hooks/useDashboardConfirmation';
+import { changedDashboardFields, mergeDashboardConfirmationRecord } from '@/lib/dashboardConfirmation';
 import { CycleAvailabilityIndicator } from '@/components/layout/MainLayout';
 import {
   measurementPayloadForRecord,
+  measurementsFromRecord,
   loadRecordMeasurements,
 } from '@/lib/temperatureMeasurements';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
@@ -79,6 +82,7 @@ const CycleOverviewCard = ({
   const { user } = useAuth();
   const records = cycleData.records || [];
   const cycleStartDate = parseISO(cycleData.startDate);
+  const confirmationScope = JSON.stringify([user?.uid, cycleData.id]);
   const scope = `${user?.uid ?? ''}:${cycleData.id}:${cycleData.startDate}`;
   const [selection, setSelection] = useState(() => ({ scope, date: todayIsoDate, today: todayIsoDate }));
   // Seguir el cambio de día solo si se estaba consultando hoy. Nunca guardar snapshots.
@@ -118,6 +122,7 @@ const ringDays = Array.from({ length: 28 }, (_, index) => {
 
   return {
     day,
+    isoDate,
     hasRecord: Boolean(record),
     symbol: record?.fertility_symbol ?? null,
     peakStatus: peakStatuses[isoDate] ?? null
@@ -351,7 +356,7 @@ const getCycleStatusTone = (status) => {
   className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[220px] bg-[linear-gradient(180deg,rgba(255,255,255,0.38),rgba(255,255,255,0)_58%)]"
 />
         <header className="relative isolate z-[1] border-b border-[#F2E4E9] bg-[linear-gradient(180deg,#FFF4F7_0%,#FDEFF3_100%)] px-4 pb-3 pt-3">
-          <DashboardHeaderRibbons />
+          <DashboardHeaderRibbons confirmationScope={confirmationScope} />
           <div className="relative flex items-center justify-between gap-2">
   <h1 className="text-[22px] font-semibold tracking-tight text-titulo">
     Hoy
@@ -383,6 +388,7 @@ const getCycleStatusTone = (status) => {
             </div>
             <div className="flex min-w-0 flex-col items-center">
   <DashboardCycleRing
+  confirmationScope={confirmationScope}
   currentDay={cycleData.currentDay}
   selectedDay={selectedDay}
   rangeStartDay={ringStartDay}
@@ -403,6 +409,7 @@ const getCycleStatusTone = (status) => {
         </header>
   <div className="relative z-[1] bg-[linear-gradient(180deg,#FFFFFF_0%,#FFFCFD_100%)]">
   <DayDetail
+    confirmationScope={confirmationScope}
     integrated
     dailyNavigation
     showYear={cycleData.startDate.slice(0, 4) !== todayIsoDate.slice(0, 4)}
@@ -525,6 +532,33 @@ const ModernFertilityDashboard = () => {
   } = useCycleData();
   const { toast } = useToast();
   const { preferences, user } = useAuth();
+  const { readings: bleReadings = [] } = useFemometer();
+  const confirmDashboard = useDashboardConfirmation({ userId: user?.uid, cycleId: currentCycle?.id, readings: bleReadings });
+  // Retain successful writes until the live record catches up, so a sheet save
+  // followed by Submit cannot confirm the same temperature twice.
+  const confirmationBaselines = useRef(new Map());
+  useEffect(() => { confirmationBaselines.current.clear(); }, [user?.uid, currentCycle?.id]);
+  const prepareConfirmation = useCallback((isoDate, patch) => {
+    const source = currentCycle?.data?.find(item => item.isoDate === isoDate) || null;
+    const key = `${user?.uid}:${currentCycle?.id}:${isoDate}`;
+    const cached = confirmationBaselines.current.get(key);
+    const before = cached?.source === source ? cached.record : source;
+    // Use only already confirmed complete reads. A presentation comparison must
+    // not refresh measurement-read permissions or change the write's contract.
+    const previousMeasurements = before?.measurementsLoaded === true && before?.measurementsComplete === true
+      ? measurementsFromRecord(before)
+      : !before?.id || String(before.id).startsWith('placeholder-') ? [] : null;
+    const changed = changedDashboardFields(before, patch, previousMeasurements);
+    const changes = [{ isoDate, fields: changed }];
+    if (changed.includes('peak') && patch.peak_marker === 'peak') {
+      const previousPeak = currentCycle?.data?.find(item => item.peak_marker === 'peak' && item.isoDate !== isoDate);
+      if (previousPeak) changes.push({ isoDate: previousPeak.isoDate, fields: ['peak'] });
+    }
+    return () => {
+      confirmationBaselines.current.set(key, { source, record: mergeDashboardConfirmationRecord(before, patch) });
+      confirmDashboard(changes);
+    };
+  }, [user?.uid, currentCycle?.id, currentCycle?.data, confirmDashboard]);
   const [todayIsoDate, setTodayIsoDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   useEffect(() => {
     const refreshToday = () => setTodayIsoDate(format(new Date(), 'yyyy-MM-dd'));
@@ -891,18 +925,24 @@ const ModernFertilityDashboard = () => {
   const saveFormMeasurements = useCallback(async (isoDate, measurements, operation) => {
     const record = currentCycle?.data?.find((item) => item.isoDate === isoDate) || null;
     const payload = buildDashboardRecordPayload(isoDate, { measurements, measurementsComplete: true, ...(typeof operation?.ignored === 'boolean' ? { ignored: operation.ignored } : {}) });
+    const confirmed = prepareConfirmation(isoDate, payload);
     await addOrUpdateDataPoint(payload, record, currentCycle?.id);
-  }, [currentCycle?.data, currentCycle?.id, buildDashboardRecordPayload, addOrUpdateDataPoint]);
+    confirmed();
+  }, [currentCycle?.data, currentCycle?.id, buildDashboardRecordPayload, addOrUpdateDataPoint, prepareConfirmation]);
   const saveDayMeasurements = useCallback(async (record, measurements, operation) => {
     const isoDate = record?.isoDate || operation?.isoDate;
     const existing = currentCycle?.data?.find((item) => item.isoDate === isoDate) || null;
     const payload = buildDashboardRecordPayload(isoDate, { measurements, measurementsComplete: true, ...(typeof operation?.ignored === 'boolean' ? { ignored: operation.ignored } : {}) });
+    const confirmed = prepareConfirmation(isoDate, payload);
     await addOrUpdateDataPoint(payload, existing, currentCycle?.id);
-  }, [buildDashboardRecordPayload, addOrUpdateDataPoint, currentCycle?.id, currentCycle?.data]);
+    confirmed();
+  }, [buildDashboardRecordPayload, addOrUpdateDataPoint, currentCycle?.id, currentCycle?.data, prepareConfirmation]);
   const saveDayQuickEdit = useCallback(async (isoDate, values) => {
     const record = currentCycle?.data?.find((item) => item.isoDate === isoDate) || null;
+    const confirmed = prepareConfirmation(isoDate, values);
     await addOrUpdateDataPoint(buildDashboardRecordPayload(isoDate, { ...values, measurementsComplete: false }), record, currentCycle?.id);
-  }, [buildDashboardRecordPayload, addOrUpdateDataPoint, currentCycle?.id, currentCycle?.data]);
+    confirmed();
+  }, [buildDashboardRecordPayload, addOrUpdateDataPoint, currentCycle?.id, currentCycle?.data, prepareConfirmation]);
 
 const handleToggleRelationsFromDashboard = useCallback(
   async (isoDate) => {
@@ -922,9 +962,11 @@ const handleToggleRelationsFromDashboard = useCallback(
       hadRelations: nextHasRelations,
     });
 
+    const confirmed = prepareConfirmation(isoDate, { had_relations: nextHasRelations });
     try {
       if (existingRecord?.id) payload.measurements = await loadDayMeasurements(existingRecord);
       await addOrUpdateDataPoint(payload, existingRecord);
+      confirmed();
 
       toast({
         title: getRelationsToastMessage(nextHasRelations),
@@ -939,7 +981,7 @@ const handleToggleRelationsFromDashboard = useCallback(
       });
     }
   },
-  [addOrUpdateDataPoint, buildDashboardRecordPayload, currentCycle?.data, toast, loadDayMeasurements]
+  [addOrUpdateDataPoint, buildDashboardRecordPayload, currentCycle?.data, toast, loadDayMeasurements, prepareConfirmation]
 );
 
 const handleTogglePeakFromDashboard = useCallback(
@@ -953,9 +995,11 @@ const handleTogglePeakFromDashboard = useCallback(
       peak_marker: peakMode === 'remove' ? null : 'peak',
     });
 
+    const confirmed = prepareConfirmation(isoDate, { peak_marker: payload.peak_marker });
     try {
       if (existingRecord?.id) payload.measurements = await loadDayMeasurements(existingRecord);
         await addOrUpdateDataPoint(payload, existingRecord);
+      confirmed();
 
       toast({
         title: getPeakDayToastMessage(peakMode),
@@ -971,7 +1015,7 @@ const handleTogglePeakFromDashboard = useCallback(
       throw error;
     }
   },
-  [addOrUpdateDataPoint, buildDashboardRecordPayload, currentCycle?.data, toast, loadDayMeasurements]
+  [addOrUpdateDataPoint, buildDashboardRecordPayload, currentCycle?.data, toast, loadDayMeasurements, prepareConfirmation]
 );
 
   const handleRequestDeleteRecord = useCallback(
@@ -1016,7 +1060,9 @@ const handleConfirmDeleteRecord = useCallback(async () => {
       : getRecordUpdateToastMessage(editingRecord, data);
 
   try {
+    const confirmed = prepareConfirmation(data.isoDate, data);
     await addOrUpdateDataPoint(data, editingRecord);
+    confirmed();
 
 
     toast({
@@ -1474,7 +1520,7 @@ const handleConfirmDeleteRecord = useCallback(async () => {
         <DialogContent
           unestyled
           hideClose
-          className="bg-transparent border-none p-0 text-gray-800 w-[96vw] max-w-2xl h-[92dvh] max-h-[92dvh] overflow-hidden shadow-none"
+          className="bg-transparent border-none p-0 text-gray-800 w-[96vw] max-w-2xl h-[92dvh] max-h-[92dvh] overflow-visible shadow-none"
         onInteractOutside={(e) => {
     // Evita que el click en el dialog "Nuevo ciclo" cierre el formulario (dialog padre)
     e.preventDefault();

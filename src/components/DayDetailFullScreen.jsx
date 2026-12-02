@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
  * todas las acciones utilizan los callbacks del DayDetail compacto.
  */
 export default function DayDetailFullScreen({
+  confirmationScope,
   inline = false, integrated = false, id, gesturesDisabled = false, showYear = false,
   isoDate, formattedDate, cycleDay, details, record,
   canPrevious = false, canNext = false, onPrevious, onNext, onClose,
@@ -125,6 +126,9 @@ const sourceLabel = hasTemperature
 
   const content = (
     <div
+      data-dashboard-scope={confirmationScope}
+      data-dashboard-surface="full"
+      data-confirm-date={isoDate}
       id={id}
       ref={dialogRef}
       role={inline ? undefined : 'dialog'}
@@ -141,7 +145,7 @@ const sourceLabel = hasTemperature
         <div className="grid gap-2 touch-pan-y touch-pinch-zoom" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { gesture.current = null; }} onPointerLeave={() => { gesture.current = null; }}>
           <section className={cn('bg-white', inline ? (integrated ? 'rounded-b-2xl px-3 py-2' : 'rounded-2xl border border-slate-200/80 px-3 py-2') : 'overflow-hidden rounded-[18px] border border-[#E5D3DB] shadow-[0_4px_12px_#70455408]')}>
         {!inline && <header className="relative isolate grid h-11 grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2 overflow-hidden bg-[#FFF4F7] px-1.5">
-          <svg aria-hidden="true" focusable="false" viewBox="0 0 400 88" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 -z-10 h-full w-full">
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 400 88" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 -z-10 h-full w-full ">
             <path d="M0 49 C98 8 162 95 264 64 C329 44 367 9 400 13 L400 88 L0 88 Z" fill="#FCE8EF" />
             <path d="M0 58 C103 15 163 86 262 66 C333 51 366 7 400 4 L400 31 C348 29 319 71 263 76 C168 96 81 24 0 76 Z" fill="#EBA0B8" opacity=".24" />
             <path d="M0 74 C90 28 165 98 264 78 C330 64 365 20 400 23 L400 37 C353 36 325 80 265 86 C159 106 86 49 0 85Z" fill="#D45870" opacity=".075" />
@@ -168,14 +172,14 @@ const sourceLabel = hasTemperature
             ><ChevronRight className={inline ? undefined : "h-[18px] w-[18px]"} aria-hidden="true" /></button>
           </nav>
           <div className={cn('grid gap-1 text-[11px] text-slate-500', inline ? 'mt-1 border-t border-rose-100 pt-1' : 'px-1.5 pb-1.5 pt-1', showRelations ? 'grid-cols-3' : 'grid-cols-2')}>
-            <button type="button" onClick={onSymbol} aria-label={`Editar símbolo: ${symbolLabel}`} title={symbolLabel} className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg focus-visible:ring-2 focus-visible:ring-rose-300">
+            <button type="button" data-confirm-field="symbol" onClick={onSymbol} aria-label={`Editar símbolo: ${symbolLabel}`} title={symbolLabel} className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg focus-visible:ring-2 focus-visible:ring-rose-300">
               <span className={cn('flex h-8 w-8 items-center justify-center rounded-full border', !inline && '!h-[29px] !w-[29px]', symbolClasses, symbolPatternClass)}>{symbolUiState === 'no-record' && <Plus className="h-4 w-4" aria-hidden="true" />}</span>Símbolo
             </button>
             <div className="flex min-h-11 flex-col items-center justify-center gap-0.5">
-              <PeakModeButton mode={peakMode} size="sm" label="" className={cn("relative gap-0 !shadow-none after:absolute after:-inset-1.5 after:rounded-full motion-reduce:transition-none motion-reduce:transform-none", inline ? "!h-8 !w-8" : "!h-[29px] !w-[29px]")} onClick={onPeak} aria-pressed={isPeakDay} aria-label={peakAriaLabel} disabled={peakBusy} />
+              <PeakModeButton data-confirm-field="peak" mode={peakMode} size="sm" label="" className={cn("relative gap-0 !shadow-none after:absolute after:-inset-1.5 after:rounded-full motion-reduce:transition-none motion-reduce:transform-none", inline ? "!h-8 !w-8" : "!h-[29px] !w-[29px]")} onClick={onPeak} aria-pressed={isPeakDay} aria-label={peakAriaLabel} disabled={peakBusy} />
               <span>Pico</span>
             </div>
-            {showRelations && <button type="button" onClick={onRelations} disabled={isProcessing} aria-pressed={Boolean(hasRelations)} aria-label={hasRelations ? 'Hubo relaciones' : 'Sin relaciones'} className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg focus-visible:ring-2 focus-visible:ring-rose-300 disabled:opacity-50">
+            {showRelations && <button type="button" data-confirm-field="relations" onClick={onRelations} disabled={isProcessing} aria-pressed={Boolean(hasRelations)} aria-label={hasRelations ? 'Hubo relaciones' : 'Sin relaciones'} className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg focus-visible:ring-2 focus-visible:ring-rose-300 disabled:opacity-50">
               <span className={cn('flex h-8 w-8 items-center justify-center rounded-full border', !inline && '!h-[29px] !w-[29px]', hasRelations ? 'border-rose-200 bg-rose-50 text-rose-600' : 'border-slate-200 bg-white text-slate-400')}><Heart className={cn('h-5 w-5', hasRelations && 'fill-current')} aria-hidden="true" /></span>Relaciones
             </button>}
           </div>
@@ -190,7 +194,7 @@ const sourceLabel = hasTemperature
             </h2>
             <button type="button" onClick={onTemperatures} disabled={isProcessing || temperatureLoading}
               className="flex min-h-[42px] w-full items-center gap-3 rounded-lg text-left focus-visible:ring-2 focus-visible:ring-amber-300"
-              aria-label="Ver o editar temperaturas"
+              data-confirm-field="temperature" aria-label="Ver o editar temperaturas"
             >
               <span className={cn('shrink-0 whitespace-nowrap text-[20px] font-semibold tabular-nums text-amber-700', record?.ignored && 'line-through opacity-60')}>{value}</span>
               <span className="min-w-0 text-xs text-slate-500">
@@ -234,12 +238,12 @@ const sourceLabel = hasTemperature
               <MucusSectionIcon className="h-[18px] w-[18px]" />Moco cervical
             </h2>
             <div className="grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] gap-3">
-              <button type="button" className="flex min-w-0 flex-col items-stretch justify-start text-left focus-visible:ring-2 focus-visible:ring-sky-300" onClick={onSensation} aria-label="Editar sensación">
+              <button type="button" className="flex min-w-0 flex-col items-stretch justify-start text-left focus-visible:ring-2 focus-visible:ring-sky-300" onClick={onSensation} data-confirm-field="sensation" aria-label="Editar sensación">
                 <span className="mb-1 block text-sm font-semibold text-[#337E99]">Sensación</span>
                 <span className={cn('block whitespace-pre-wrap [overflow-wrap:anywhere] text-[17px] font-semibold leading-relaxed', !sensation && 'text-slate-400')}>{sensation || '—'}</span>
               </button>
               <span className="bg-slate-200" aria-hidden="true" />
-              <button type="button" className="flex min-w-0 flex-col items-stretch justify-start text-left focus-visible:ring-2 focus-visible:ring-emerald-300" onClick={onAppearance} aria-label="Editar apariencia">
+              <button type="button" className="flex min-w-0 flex-col items-stretch justify-start text-left focus-visible:ring-2 focus-visible:ring-emerald-300" onClick={onAppearance} data-confirm-field="appearance" aria-label="Editar apariencia">
                 <span className="mb-1 block text-sm font-semibold text-[#398469]">Apariencia</span>
                 <span className={cn('block whitespace-pre-wrap [overflow-wrap:anywhere] text-[17px] font-semibold leading-relaxed', !appearance && 'text-slate-400')}>{appearance || '—'}</span>
               </button>
@@ -251,7 +255,7 @@ const sourceLabel = hasTemperature
               <span aria-hidden="true" className="pointer-events-none absolute -bottom-[3px] left-0 h-px w-full opacity-[.27]" style={{ background: 'linear-gradient(90deg,#AD81C8,#fff)' }} />
               <FileText className="h-[18px] w-[18px]" aria-hidden="true" />Observaciones
             </h2>
-            <button type="button" onClick={onObservations} aria-label="Editar observaciones" className="w-full min-h-10 whitespace-pre-wrap [overflow-wrap:anywhere] text-left text-base leading-relaxed focus-visible:ring-2 focus-visible:ring-violet-300">
+            <button type="button" onClick={onObservations} data-confirm-field="observations" aria-label="Editar observaciones" className="w-full min-h-10 whitespace-pre-wrap [overflow-wrap:anywhere] text-left text-base leading-relaxed focus-visible:ring-2 focus-visible:ring-violet-300">
               <span className={cn(
                 observations ? 'font-semibold' : 'text-slate-400'
                 )}>

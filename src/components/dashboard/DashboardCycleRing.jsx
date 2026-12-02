@@ -39,13 +39,13 @@ function radialLine(r1, r2, angle, props) {
 }
 
 // Decoración de la variante de referencia aprobada. Sin fondo rectangular propio.
-export function DashboardHeaderRibbons() {
+export function DashboardHeaderRibbons({ confirmationScope } = {}) {
   return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 340 172"
+    <svg data-dashboard-scope={confirmationScope} data-confirm-waves="" aria-hidden="true" focusable="false" viewBox="0 0 340 172"
       preserveAspectRatio="none" className="pointer-events-none absolute inset-0 -z-10 h-full w-full">
-      <path d="M0 39 C73 67 106 75 180 38 S281 5 340 1 L340 24 C274 24 245 45 183 66 S64 83 0 58Z" fill="#EBA0B8" opacity=".15" />
-      <path d="M0 82 C83 43 118 92 197 80 S286 23 340 12 L340 31 C276 54 266 94 197 100 S82 68 0 106Z" fill="#D45870" opacity=".075" />
-      <path d="M0 91 C76 60 132 118 215 101 S299 68 340 45 L340 57 C298 86 264 115 214 115 S83 83 0 110Z" fill="#EBA0B8" opacity=".11" />
+      <path className="ribbon" d="M0 39 C73 67 106 75 180 38 S281 5 340 1 L340 24 C274 24 245 45 183 66 S64 83 0 58Z" fill="#EBA0B8" opacity=".15" />
+      <path className="ribbon" d="M0 82 C83 43 118 92 197 80 S286 23 340 12 L340 31 C276 54 266 94 197 100 S82 68 0 106Z" fill="#D45870" opacity=".075" />
+      <path className="ribbon" d="M0 91 C76 60 132 118 215 101 S299 68 340 45 L340 57 C298 86 264 115 214 115 S83 83 0 110Z" fill="#EBA0B8" opacity=".11" />
     </svg>
   );
 }
@@ -55,11 +55,12 @@ export function DashboardHeaderRibbons() {
  * days: [{ day, hasRecord, symbol, peakStatus }]. Sin gestos ni callbacks.
  * Los días futuros son posiciones de referencia, no predicciones.
  */
-function DashboardCycleRing({ currentDay, selectedDay, rangeStartDay, days = [] }) {
+function DashboardCycleRing({ confirmationScope, currentDay, selectedDay, rangeStartDay, days = [] }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const spotId = `dashboard-ring-spot-${uid}`;
   const descId = `dashboard-ring-desc-${uid}`;
   const sheenId = `dashboard-ring-sheen-${uid}`;
+  const glossId = `dashboard-ring-gloss-${uid}`;
   const futureSheenId = `dashboard-ring-future-sheen-${uid}`;
   if (!Number.isInteger(currentDay) || currentDay < 1) return null;
 
@@ -85,7 +86,7 @@ function DashboardCycleRing({ currentDay, selectedDay, rangeStartDay, days = [] 
     const b = a + STEP;
     const inner = future ? RADIUS - FUTURE_WIDTH / 2 : INNER;
     const outer = future ? RADIUS + FUTURE_WIDTH / 2 : OUTER;
-    return { day, a, b, mid: a + STEP / 2, fill, future, symbol, peak, label, inner, outer,
+    return { day, isoDate: info?.isoDate, a, b, mid: a + STEP / 2, fill, future, symbol, peak, label, inner, outer,
       shape: wedge(a, b, inner, outer, hasFuture && i === 0, hasFuture && day === currentDay) };
   });
   const selected = segments.find((s) => !s.future && s.day === selectedDay);
@@ -98,7 +99,7 @@ function DashboardCycleRing({ currentDay, selectedDay, rangeStartDay, days = [] 
 
   return (
     <div className="w-full max-w-[168px] min-w-0 justify-self-end">
-      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img"
+      <svg data-dashboard-scope={confirmationScope} viewBox={`0 0 ${SIZE} ${SIZE}`} role="img"
         aria-label={`Resumen del ciclo: días ${firstDay} a ${lastDay}. Hoy: día ${currentDay}.${selectedDay != null ? ` Día consultado: ${selectedDay}.` : ''}`}
         aria-describedby={descId} focusable="false"
         className="pointer-events-none block h-auto w-full select-none">
@@ -122,6 +123,13 @@ function DashboardCycleRing({ currentDay, selectedDay, rangeStartDay, days = [] 
             <stop offset=".96" stopColor="#FFFFFF" stopOpacity=".08" />
             <stop offset="1" stopColor="#788597" stopOpacity=".23" />
           </radialGradient>
+          <radialGradient id={glossId} gradientUnits="userSpaceOnUse" cx={CENTER} cy={CENTER} r={OUTER}>
+            <stop offset=".70" stopColor="#fff" stopOpacity=".10" />
+            <stop offset=".76" stopColor="#fff" stopOpacity=".7" />
+            <stop offset=".88" stopColor="#fff" stopOpacity=".10" />
+            <stop offset=".96" stopColor="#fff" stopOpacity=".55" />
+            <stop offset="1" stopColor="#fff" stopOpacity=".12" />
+          </radialGradient>
         </defs>
         {/* Base estrecha continua: rellena los encuentros redondeados y las juntas subpíxel. */}
         {hasFuture && <circle cx={CENTER} cy={CENTER} r={RADIUS} fill="none" stroke="#E6EBF0" strokeWidth={FUTURE_WIDTH} />}
@@ -129,6 +137,10 @@ function DashboardCycleRing({ currentDay, selectedDay, rangeStartDay, days = [] 
         {segments.map((s) => <path key={s.day} d={s.shape} fill={s.fill} />)}
         <path d={pastShape} fill={`url(#${sheenId})`} />
         {hasFuture && <path d={futureShape} fill={`url(#${futureSheenId})`} />}
+        {confirmationScope && segments.filter(s => !s.future && s.isoDate).map(s => (
+          <path key={`confirmation-${s.day}`} data-confirm-date={s.isoDate}
+            className="segment-confirmation" d={s.shape} fill={`url(#${glossId})`} />
+        ))}
         {/* Una única junta por límite; no se superponen los bordes de los sectores. */}
         {segments.map((s, i) => {
           const previous = segments[(i + DAYS - 1) % DAYS];

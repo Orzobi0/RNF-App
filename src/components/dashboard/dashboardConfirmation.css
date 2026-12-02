@@ -1,0 +1,25 @@
+/* REFERENCIA EXACTA DASH-02: animaciones finitas; sin cambiar layout, ni la posición de reposo. */
+.ribbon{transform-box:view-box;transform-origin:50% 50%;transform:translate(0,0) scale(1,1)}
+.confirm-waves .ribbon:nth-child(1){animation:fertili-wave-one 1.8s ease-in-out 1}
+.confirm-waves .ribbon:nth-child(2){animation:fertili-wave-two 1.8s ease-in-out 1}
+.confirm-waves .ribbon:nth-child(3){animation:fertili-wave-three 1.8s ease-in-out 1}
+@keyframes fertili-wave-one{0%,100%{transform:translate(0,0) scale(1,1)}24%{transform:translate(3px,5px) scale(1.055,1.08)}50%{transform:translate(-3px,-5px) scale(1.065,1.05)}76%{transform:translate(1px,2px) scale(1.025,1.02)}}
+@keyframes fertili-wave-two{0%,100%{transform:translate(0,0) scale(1,1)}26%{transform:translate(-4px,-5px) scale(1.065,1.04)}52%{transform:translate(3px,6px) scale(1.06,1.08)}78%{transform:translate(-1px,-2px) scale(1.025,1.02)}}
+@keyframes fertili-wave-three{0%,100%{transform:translate(0,0) scale(1,1)}28%{transform:translate(2px,6px) scale(1.05,1.08)}55%{transform:translate(-3px,-4px) scale(1.06,1.05)}80%{transform:translate(0,2px) scale(1.02,1.02)}}
+/* Aplicar al control, no a sus hijos. El brillo queda detrás de su contenido. */
+.confirmable::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:var(--feedback-fill);box-shadow:inset 0 0 0 1.5px var(--feedback-rim);opacity:0}
+.confirm-field::before{animation:fertili-field-confirm 1.7s ease-out 1}
+@keyframes fertili-field-confirm{0%,100%{opacity:0}15%{opacity:.9}42%{opacity:.72}72%{opacity:.32}}
+/* Overlay con la misma geometría del segmento. No modifica su relleno semántico. */
+.segment-confirmation{pointer-events:none;opacity:0}
+.confirm-segment{animation:fertili-segment-confirm 2.2s ease-out 1}
+@keyframes fertili-segment-confirm{0%,100%{opacity:0}18%{opacity:1}46%{opacity:.82}75%{opacity:.34}}
+@media(prefers-reduced-motion:reduce){.confirm-waves .ribbon{animation:none}.confirm-field::before,.confirm-segment{animation:none;opacity:.65}}
+
+/* Scope decoration to dashboard controls; no layout properties change. */
+[data-dashboard-scope] [data-confirm-field]{position:relative;isolation:isolate;--feedback-fill:#FBE3EC;--feedback-rim:#D45870}
+[data-dashboard-scope] [data-confirm-field="temperature"]{--feedback-fill:#F5E5CE;--feedback-rim:#E3A65B}
+[data-dashboard-scope] [data-confirm-field="sensation"]{--feedback-fill:#D9EEF4;--feedback-rim:#56B4B5}
+[data-dashboard-scope] [data-confirm-field="appearance"]{--feedback-fill:#DCEFE5;--feedback-rim:#67C5A4}
+[data-dashboard-scope] [data-confirm-field="observations"]{--feedback-fill:#EEE1F6;--feedback-rim:#AD81C8}
+[data-dashboard-scope] [data-confirm-field="symbol"]{--feedback-fill:#FFFFFF}

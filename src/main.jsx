@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from '@/App';
 import { initGlobalErrorTracking, trackEvent, trackException } from '@/lib/analytics';
 import '@/index.css';
+import '@/components/dashboard/dashboardConfirmation.css';
 import { isEmbeddedAndroid, retireEmbeddedServiceWorker } from '@/lib/androidRuntime';
 
 // Canonical host: evita que alguien abra la app desde *.firebaseapp.com
