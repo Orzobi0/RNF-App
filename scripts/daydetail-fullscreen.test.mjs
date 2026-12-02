@@ -143,7 +143,18 @@ test('Acciones diarias compartidas: relaciones en cabecera y edición solo en pa
       const edit = view.find(n => n.props['aria-label'] === label);
       assert.equal(Boolean(edit), !inline);
       if (edit) edit.props.onClick();
-      const actions = view.find(n => n.props.className?.includes('grid-cols-3') && n.props.className.includes('border-t'));
+      const actions = view.find(n =>
+  n.props.className?.includes('grid-cols-3') &&
+  nodes(n).some(child =>
+    child.props['data-confirm-field'] === 'symbol'
+  )
+);
+
+assert.ok(actions);
+assert.equal(
+  actions.props.className.includes('border-t'),
+  inline
+);
       const heart = nodes(actions).find(n => n.props['aria-label'] === (hasPersistedRecord ? 'Hubo relaciones' : 'Sin relaciones'));
       assert.equal(heart.props['aria-pressed'], hasPersistedRecord);
       heart.props.onClick();
@@ -152,7 +163,12 @@ test('Acciones diarias compartidas: relaciones en cabecera y edición solo en pa
   }
   assert.deepEqual(calls, ['relations', 'relations', 'edit', 'relations', 'edit', 'relations']);
   const hidden = await renderDetail({ showRelations: false });
-  assert.ok(hidden.some(n => n.props.className?.includes('grid-cols-2') && n.props.className.includes('border-t')));
+  assert.ok(hidden.some(n =>
+  n.props.className?.includes('grid-cols-2') &&
+  nodes(n).some(child =>
+    child.props['data-confirm-field'] === 'symbol'
+  )
+));
   assert.equal(hidden.some(n => n.props['aria-label'] === 'Sin relaciones' || n.props['aria-label'] === 'Hubo relaciones'), false);
 });
 
@@ -162,7 +178,10 @@ test('Presentación integrada une la navegación; independiente conserva marco y
     const view = await renderDetail({ inline, integrated: true });
     const navigationCard = view.find(n => n.type === 'section');
     assert.equal(navigationCard.props.className.includes('rounded-b-2xl'), inline);
-    assert.equal(navigationCard.props.className.includes('border-slate-200/80'), !inline);
+    assert.equal(
+  navigationCard.props.className.includes('border-[#E5D3DB]'),
+  !inline
+);
     assert.equal(view.some(n => n.type === 'header'), !inline);
     assert.equal(view.filter(n => n.type === 'h2').length, 3);
   }

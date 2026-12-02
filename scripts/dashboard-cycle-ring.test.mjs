@@ -22,23 +22,43 @@ const segments = (tree) => select(tree, 'path').filter((n) => typeof n.props.key
 const tree = (overrides = {}) => DashboardCycleRing({ currentDay: 63, selectedDay: 63, ...overrides });
 const textOf = (value) => (Array.isArray(value) ? value.map(textOf).join('') : value?.props ? textOf(value.props.children) : value ?? '');
 
-test('el intervalo se ancla a hoy, no a la fecha consultada', () => {
-  const a = tree(), b = tree({ selectedDay: 1 });
-  assert.deepEqual(segments(a).map((s) => s.props.d), segments(b).map((s) => s.props.d));
+test('el anillo respeta el intervalo indicado por el padre', () => {
+  const a = tree();
+  const b = tree({
+    selectedDay: 1,
+    rangeStartDay: 1,
+  });
+
   assert.equal(segments(a).length, 28);
   assert.equal(segments(a)[0].props.key, 36);
   assert.equal(segments(a).at(-1).props.key, 63);
-  assert.match(svg(b).props['aria-label'], /días 36 a 63/);
-  assert.equal(select(a, 'path').length, 29);
-  assert.equal(select(b, 'path').length, 28);
+
+  assert.equal(segments(b).length, 28);
+  assert.equal(segments(b)[0].props.key, 1);
+  assert.equal(segments(b).at(-1).props.key, 28);
+
+  assert.match(svg(a).props['aria-label'], /días 36 a 63/);
+  assert.match(svg(b).props['aria-label'], /días 1 a 28/);
+
+  for (const ring of [a, b]) {
+    assert.equal(
+      select(ring, 'path').filter(
+        n => n.props.fill === '#863B56'
+      ).length,
+      1
+    );
+  }
 });
 
 test('ciclo corto: conserva días futuros sin inventar datos ni días negativos', () => {
   const a = tree({ currentDay: 3, selectedDay: 3, days: [{ day: 4, hasRecord: true, symbol: 'red' }] });
   assert.equal(segments(a)[0].props.key, 1);
   assert.equal(segments(a).at(-1).props.key, 28);
-  assert.equal(segments(a)[3].props.fill, '#FFFFFF');
-  assert.equal(segments(a)[3].props.stroke, '#E5E7EB');
+  assert.equal(segments(a)[3].props.fill, '#E6EBF0');
+assert.match(segments(a)[3].props.d, /A71 71/);
+assert.match(segments(a)[3].props.d, /A57 57/);
+assert.match(segments(a)[2].props.d, /A75 75/);
+assert.match(segments(a)[2].props.d, /A53 53/);
   assert.match(svg(a).props['aria-label'], /días 1 a 3/);
   assert.doesNotMatch(textOf(select(a, 'desc')[0]), /Día 4:/);
   assert.equal(tree({ currentDay: 0 }), null);
@@ -51,8 +71,15 @@ test('conserva paleta, blanco fértil, sin símbolo, sin registro y manchado', (
     if (symbol === 'spot') assert.match(segments(a)[i].props.fill, /^url\(#dashboard-ring-spot-/);
     else assert.equal(segments(a)[i].props.fill, palette.getSymbolColorPalette(symbol).main);
   }
-  assert.equal(segments(a)[2].props.stroke, palette.getSymbolColorPalette('white').border);
-  assert.equal(segments(a)[6].props.fill, '#F0F1F3');
+  const whiteOutline = select(a, 'path').find(
+  n => n.props.key === 'white-38'
+);
+
+assert.ok(whiteOutline);
+assert.equal(whiteOutline.props.fill, 'none');
+assert.equal(whiteOutline.props.stroke, '#DF6687');
+assert.equal(Number(whiteOutline.props.strokeWidth), 1.8);
+assert.equal(segments(a)[6].props.fill, '#E4E8ED');
   assert.notEqual(segments(a)[4].props.fill, segments(a)[6].props.fill);
   assert.notEqual(select(a, 'pattern')[0].props.id, select(tree(), 'pattern')[0].props.id);
 });

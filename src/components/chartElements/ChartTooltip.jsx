@@ -108,6 +108,20 @@ const ChartTooltip = ({
   const temp = point.temperature_chart ?? point.displayTemperature ?? null;
   const symbolInfo = getSymbolAppearance(point.fertility_symbol);
   const dateToFormat = point.timestamp || point.isoDate;
+  const tooltipDate = dateToFormat ? parseISO(dateToFormat) : null;
+
+const validTooltipDate =
+  tooltipDate && !Number.isNaN(tooltipDate.getTime());
+
+const dateLabel = validTooltipDate
+  ? format(
+      tooltipDate,
+      tooltipDate.getFullYear() !== new Date().getFullYear()
+        ? 'EEE, d MMM yyyy'
+        : 'EEE, d MMM',
+      { locale: es }
+    )
+  : 'Fecha';
 
   const normalizeTimeString = (value) => {
     if (value === null || value === undefined) return null;
@@ -275,34 +289,46 @@ const ChartTooltip = ({
   };
 
   const tooltipCellClass =
-    'relative flex w-full min-h-[40px] items-center gap-2.5 overflow-hidden rounded-2xl border border-slate-200/60 bg-white/70 px-3 py-1.5 text-left text-sm shadow-sm transition active:bg-white/90 disabled:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fertiliapp-suave';
+  'relative flex w-full min-h-[40px] items-center gap-2.5 overflow-hidden rounded-xl border border-slate-200/80 px-3 py-1.5 text-left text-sm shadow-none transition-colors active:bg-slate-50 disabled:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fertiliapp-suave';
 
-  const tooltipAccentClass =
-    'pointer-events-none absolute bottom-2 left-0 top-2 w-1 rounded-r-full';
-
-  const tooltipCellStyles = {
-    temperature: {
-      accent: isTemperatureIgnored ? 'bg-slate-300 opacity-70' : hasTemperature ? 'bg-temp opacity-90' : 'bg-temp opacity-25',
-      icon: isTemperatureIgnored ? 'text-slate-400' : hasTemperature ? 'text-temp' : 'text-temp opacity-35',
-      value: isTemperatureIgnored ? 'text-slate-400 line-through decoration-1' : hasTemperature ? 'text-titulo' : 'text-suave',
-      secondary: isTemperatureIgnored ? 'text-slate-400' : 'text-suave',
-    },
-    sensation: {
-      accent: mucusSensation && mucusSensation.trim() ? 'bg-sensacion opacity-85' : 'bg-sensacion opacity-25',
-      icon: mucusSensation && mucusSensation.trim() ? 'text-sensacion' : 'text-sensacion opacity-35',
-      value: mucusSensation && mucusSensation.trim() ? 'text-titulo' : 'text-suave',
-    },
-    appearance: {
-      accent: mucusAppearance && mucusAppearance.trim() ? 'bg-apariencia opacity-85' : 'bg-apariencia opacity-25',
-      icon: mucusAppearance && mucusAppearance.trim() ? 'text-apariencia' : 'text-apariencia opacity-35',
-      value: mucusAppearance && mucusAppearance.trim() ? 'text-titulo' : 'text-suave',
-    },
-    observations: {
-      accent: hasObservations ? 'bg-observaciones opacity-85' : 'bg-observaciones opacity-25',
-      icon: hasObservations ? 'text-observaciones' : 'text-observaciones opacity-35',
-      value: hasObservations ? 'text-titulo' : 'text-suave',
-    },
-  };
+const tooltipCellStyles = {
+  temperature: {
+    background: hasTemperature
+      ? 'bg-[#FFFCF8]' : 'bg-white',
+    icon: isTemperatureIgnored
+      ? 'text-slate-400'
+      : hasTemperature ? 'text-temp' : 'text-temp opacity-35',
+    value: isTemperatureIgnored
+      ? 'text-slate-400 line-through decoration-1'
+      : hasTemperature ? 'text-titulo' : 'text-suave',
+    secondary: isTemperatureIgnored
+      ? 'text-slate-400' : 'text-suave',
+  },
+  sensation: {
+    background: mucusSensation.trim()
+      ? 'bg-[#F9FCFD]' : 'bg-white',
+    icon: mucusSensation.trim()
+      ? 'text-sensacion' : 'text-sensacion opacity-35',
+    value: mucusSensation.trim()
+      ? 'text-titulo' : 'text-suave',
+  },
+  appearance: {
+    background: mucusAppearance.trim()
+      ? 'bg-[#F9FCFA]' : 'bg-white',
+    icon: mucusAppearance.trim()
+      ? 'text-apariencia' : 'text-apariencia opacity-35',
+    value: mucusAppearance.trim()
+      ? 'text-titulo' : 'text-suave',
+  },
+  observations: {
+    background: hasObservations
+      ? 'bg-[#FCFAFE]' : 'bg-white',
+    icon: hasObservations
+      ? 'text-observaciones' : 'text-observaciones opacity-35',
+    value: hasObservations
+      ? 'text-titulo' : 'text-suave',
+  },
+};
 
   return (
     <motion.div
@@ -321,24 +347,34 @@ const ChartTooltip = ({
         className="origin-top-left"
         style={{ transform: `scale(${scale})`, width: baseWidth, minHeight: baseMinHeight }}
       >
-        <div className="relative overflow-hidden rounded-3xl border border-rose-400/80 bg-white/90 p-3 shadow-lg backdrop-blur-md">
+        <div className="relative overflow-hidden rounded-[20px] border border-[#E5D3DB] bg-gradient-to-b from-white to-[#FFFAFC] p-3 shadow-[0_0_0_1px_#FFFFFFB3,0_8px_24px_rgba(112,69,84,0.16),0_2px_6px_rgba(142,89,120,0.08)]">
           <div className="mb-2 flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
-                <h3 className="shrink-0 text-[18px] font-semibold leading-none text-titulo tabular-nums">
-                  {dateToFormat ? format(parseISO(dateToFormat), 'dd/MM', { locale: es }) : 'Fecha'}
-                </h3>
-                <span className="whitespace-nowrap text-[13px] font-semibold leading-none text-fertiliapp-fuerte tabular-nums">
-                  Día {point.cycleDay || 'N/A'}
-                </span>
-              </div>
+  <h3
+    className="truncate text-[17px] font-semibold leading-5 text-titulo capitalize"
+    title={validTooltipDate
+      ? format(tooltipDate, 'dd/MM/yyyy')
+      : undefined}
+  >
+    {dateLabel}
+  </h3>
 
-              {peakLabel && (
-                <span className="mt-1.5 inline-flex h-5 items-center rounded-full border border-rose-200 bg-rose-50/80 px-2 text-[10px] font-semibold leading-none text-rose-700 shadow-sm">
-                  {peakLabel}
-                </span>
-              )}
-            </div>
+  <div className="mt-0.5 flex items-center gap-1.5">
+    <span className="whitespace-nowrap text-[13px] font-medium leading-none text-subtitulo">
+      Día {point.cycleDay || 'N/A'}
+    </span>
+
+    {peakLabel && (
+      <span
+        title={peakLabel}
+        aria-label={peakLabel}
+        className="inline-flex h-5 shrink-0 items-center rounded-lg border border-rose-200/80 bg-rose-50/80 px-1.5 text-[10px] font-semibold leading-none text-rose-700"
+      >
+        {peakStatus === 'P' ? peakLabel : `+${peakStatus}`}
+      </span>
+    )}
+  </div>
+</div>
 
             <div className="flex shrink-0 items-center gap-1">
               {(hasSymbol || onEdit || onOpenSymbol) && (
@@ -384,10 +420,9 @@ const ChartTooltip = ({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.1 }}
-                    className={tooltipCellClass}
+                    className={cn(tooltipCellClass, tooltipCellStyles.temperature.background)}
                     disabled={!onEdit && !onOpenTemperatures}
                   >
-                    <span aria-hidden="true" className={cn(tooltipAccentClass, tooltipCellStyles.temperature.accent)} />
                     <Thermometer className={cn('h-[18px] w-[18px] shrink-0', tooltipCellStyles.temperature.icon)} />
                     <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
                       <div className="flex min-w-0 items-baseline gap-1.5">
@@ -422,10 +457,9 @@ const ChartTooltip = ({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.18 }}
-                  className={tooltipCellClass}
+                  className={cn(tooltipCellClass, tooltipCellStyles.sensation.background)}
                   disabled={!onEdit && !onOpenMucus}
                 >
-                  <span aria-hidden="true" className={cn(tooltipAccentClass, tooltipCellStyles.sensation.accent)} />
                   <Droplets className={cn('h-4 w-4 shrink-0', tooltipCellStyles.sensation.icon)} />
                   <span className={cn('min-w-0 flex-1 truncate font-semibold leading-tight', tooltipCellStyles.sensation.value)}>
                     {mucusSensation || '-'}
@@ -439,10 +473,9 @@ const ChartTooltip = ({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.23 }}
-                  className={tooltipCellClass}
+                  className={cn(tooltipCellClass, tooltipCellStyles.appearance.background)}
                   disabled={!onEdit && !onOpenMucus}
                 >
-                  <span aria-hidden="true" className={cn(tooltipAccentClass, tooltipCellStyles.appearance.accent)} />
                   <Circle className={cn('h-4 w-4 shrink-0', tooltipCellStyles.appearance.icon)} />
                   <span className={cn('min-w-0 flex-1 truncate font-semibold leading-tight', tooltipCellStyles.appearance.value)}>
                     {mucusAppearance || '-'}
@@ -457,10 +490,9 @@ const ChartTooltip = ({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.28 }}
-                    className={tooltipCellClass}
+                    className={cn(tooltipCellClass, tooltipCellStyles.observations.background)}
                     disabled={!onEdit && !onOpenObservations}
                   >
-                    <span aria-hidden="true" className={cn(tooltipAccentClass, tooltipCellStyles.observations.accent)} />
                     <FileText className={cn('h-4 w-4 shrink-0', tooltipCellStyles.observations.icon)} />
                     <span
                       className={cn(

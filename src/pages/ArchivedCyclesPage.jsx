@@ -219,7 +219,6 @@ const ArchivedCyclesPage = () => {
       return Number(b) - Number(a);
     });
   }, [archivedByYear]);
-  const currentYearLabel = String(new Date().getFullYear());
   const firstArchivedCycle = useMemo(() => {
   if (!archivedYears.length) return null;
   const firstYear = archivedYears[0];
@@ -463,19 +462,13 @@ const CycleRow = ({ cycle, isFirst, isLast }) => {
         isSelected && 'bg-rose-50/60 shadow-[inset_0_0_0_1px_rgba(244,114,182,0.28)]'
       )}
     >
-      {cycle.isCurrent ? (
-        <span className="absolute bottom-3 left-0 top-3 w-1 rounded-r-full bg-fertiliapp-fuerte" />
-      ) : null}
-
-      <span className="col-start-1 row-start-1 whitespace-nowrap text-[13px] font-semibold leading-5 text-slate-800 min-[375px]:text-[15px]">
+      <span className={cn(
+  'col-start-1 row-start-1 whitespace-nowrap text-[13px] font-semibold leading-5 min-[375px]:text-[15px]',
+  cycle.isCurrent ? 'text-[#863B56]' : 'text-slate-800'
+)}>
         {startLabel} — {cycle.isCurrent ? 'En curso' : endLabel}
       </span>
       <div className="col-start-2 row-start-1 flex items-center gap-1 whitespace-nowrap">
-        {cycle.isCurrent ? (
-          <Badge className="rounded-full bg-fertiliapp-fuerte px-1.5 py-0.5 text-[10px] font-semibold text-white shadow-none min-[375px]:px-2.5">
-            Actual
-          </Badge>
-        ) : null}
         {cycle.postpartumMode ? (
           <Badge
             variant="outline"
@@ -497,7 +490,12 @@ const CycleRow = ({ cycle, isFirst, isLast }) => {
         {barWidth > 0 ? (
           <span
             aria-hidden="true"
-            className="h-2.5 shrink-0 rounded-full bg-fertiliapp-suave shadow-[inset_0_1px_2px_rgba(107,66,84,0.18)]"
+            className={cn(
+  'h-2.5 shrink-0 rounded-full shadow-[inset_0_1px_1px_#FFFFFF90,inset_0_0_0_1px_#D4587022]',
+  cycle.isCurrent
+    ? 'bg-[linear-gradient(180deg,#F8CFDA_0%,#DC8199_55%,#EDB0C1_100%)]'
+    : 'bg-[linear-gradient(180deg,#FAE0E8_0%,#EDB0C2_48%,#F6C6D5_100%)]'
+)}
             style={{ width: `calc((100% - 4rem) * ${barWidth / 100})` }}
           />
         ) : null}
@@ -574,47 +572,81 @@ const totalRecordCount = allCycles.reduce(
   
   return (
   <div className="relative flex min-h-full flex-col bg-[#fff7f9] pb-6">
-      <div className="sticky top-0 z-30 border-b border-rose-100/60 bg-[#fff7f9]/95 px-4 py-4 backdrop-blur-sm">
-        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[11px] font-semibold uppercase tracking-[0.18em] text-fertiliapp-fuerte/60">
-              ARCHIVO
-            </div>
+      <div className="mx-auto w-full max-w-2xl space-y-5 px-2 pb-1 pt-3 min-[360px]:px-4">
+  <section className="overflow-hidden rounded-[18px] border border-[#E5D3DB] bg-white shadow-[0_6px_18px_rgba(112,69,84,0.045),0_1px_3px_rgba(112,69,84,0.03)]">
 
-            <h1 className="truncate text-[24px] font-semibold leading-tight text-titulo">
-              Mis ciclos
-            </h1>
+    {/* Cabecera de Mis ciclos */}
+    <div className="relative isolate overflow-hidden border-b border-[#EFD6DF] bg-[linear-gradient(180deg,#F9E1E9_0%,#FCEBF0_100%)] px-3.5 py-4">
 
-            <p className="mt-1 truncate text-sm font-medium text-subtitulo">
-              {totalCycleCount} ciclo{totalCycleCount !== 1 ? 's' : ''} · {totalRecordCount} registro{totalRecordCount !== 1 ? 's' : ''}
-            </p>
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        viewBox="0 0 340 90"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+      >
+        <path
+          d="M0 43 C95 110 167 72 240 31 C280 9 315 13 340 5 L340 90 L0 90 Z"
+          fill="#FFFFFF"
+          opacity=".37"
+        />
+        <path
+          d="M0 63 C116 22 167 104 258 66 C298 49 319 34 340 13 L340 90 L0 90 Z"
+          fill="#D45870"
+          opacity=".085"
+        />
+        <path
+          d="M0 78 C129 98 212 54 340 73 L340 90 L0 90 Z"
+          fill="#FFFFFF"
+          opacity=".28"
+        />
+      </svg>
+
+      <div className="relative z-10 flex w-full items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#A35B73]">
+            ARCHIVO
           </div>
 
-          <CycleAvailabilityIndicator />
-          <HeaderIconButtonPrimary
-            type="button"
-            onClick={openAddDialog}
-            aria-label="Añadir ciclo"
-            className="border-rose-200 bg-white text-fertiliapp-fuerte shadow-[0_6px_16px_rgba(216,92,112,0.10)] hover:bg-rose-50"
-          >
-            <Plus className="h-4 w-4" />
-            <span className="sr-only">Añadir ciclo</span>
-          </HeaderIconButtonPrimary>
+          <h1 className="mt-0.5 text-[24px] font-semibold leading-tight text-titulo">
+            Mis ciclos
+          </h1>
+
+          <p className="mt-1 text-sm font-medium text-subtitulo">
+            {totalCycleCount} ciclo{totalCycleCount !== 1 ? 's' : ''} · {totalRecordCount} registro{totalRecordCount !== 1 ? 's' : ''}
+          </p>
         </div>
+
+        <CycleAvailabilityIndicator />
+
+        <HeaderIconButtonPrimary
+          type="button"
+          onClick={openAddDialog}
+          aria-label="Añadir ciclo"
+          className="border-rose-200 bg-white text-fertiliapp-fuerte shadow-[0_4px_12px_rgba(216,92,112,0.10)] hover:bg-rose-50"
+        >
+          <Plus className="h-4 w-4" />
+          <span className="sr-only">Añadir ciclo</span>
+        </HeaderIconButtonPrimary>
       </div>
+    </div>
 
-        <div className="mx-auto w-full max-w-2xl space-y-5 px-2 pb-1 pt-4 min-[360px]:px-4">
-          {currentCycle?.id ? (
-            <section className="space-y-2">
-              <h2 className="px-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-fertiliapp-fuerte">
-                Ciclo actual
-              </h2>
-              <div className="overflow-hidden rounded-2xl border border-rose-100/70 bg-white shadow-[0_10px_24px_-22px_rgba(216,92,112,0.45)]">
-                <CycleRow cycle={{ ...currentCycle, isCurrent: true }} isFirst isLast />
-              </div>
-            </section>
-          ) : null}
+    {/* Ciclo actual integrado */}
+    {currentCycle?.id ? (
+      <div className="bg-gradient-to-b from-white to-[#FFF9FB] pt-2.5">
+        <h2 className="px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A35B73]">
+          Ciclo actual
+        </h2>
 
+        <CycleRow
+          cycle={{ ...currentCycle, isCurrent: true }}
+          isFirst
+          isLast
+        />
+      </div>
+    ) : null}
+
+  </section>
           {gapAfterCurrentCycle > 0 ? <GapRow days={gapAfterCurrentCycle} /> : null}
 
           {archivedYears.map((year, yearIndex) => {
@@ -634,10 +666,10 @@ const totalRecordCount = allCycles.reduce(
       key={year}
       className="space-y-2"
     >
-      {year !== currentYearLabel ? <YearSeparator year={year} /> : null}
+      <YearSeparator year={year} />
       {yearIndex > 0 && gapBeforeYear > 0 ? <GapRow days={gapBeforeYear} /> : null}
 
-      <div className="overflow-hidden rounded-2xl border border-rose-100/70 bg-white shadow-[0_10px_24px_-22px_rgba(216,92,112,0.45)]">
+      <div className="overflow-hidden rounded-2xl border border-[#E5D3DB] bg-white shadow-[0_5px_16px_rgba(112,69,84,0.035)]">
                 {cyclesForYear.map((cycle, index) => {
   const nextCycle = index < cyclesForYear.length - 1 ? cyclesForYear[index + 1] : null;
   const gapDays = nextCycle ? getGapDaysBetweenCycles(cycle, nextCycle) : 0;
