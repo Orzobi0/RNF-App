@@ -23,6 +23,7 @@ import {
   Maximize2,
   ChevronLeft,
   ChevronRight,
+  CalendarDays,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PeakModeButton } from '@/components/ui/peak-mode-button';
@@ -737,13 +738,28 @@ const footerIconButtonClass =
           />
         </motion.button>
       )}
-      {dailyNavigation && !isToday && <button type="button" onClick={onReturnToday} className="mx-auto mt-2 block min-h-9 rounded-lg px-3 text-xs text-[#863B56] focus-visible:ring-2 focus-visible:ring-rose-300">Volver a hoy</button>}
-      <div className="flex justify-end">
-        <button type="button" onClick={() => onExpand ? onExpand() : setFullOpen(true)}
-          aria-label="Ver detalle" className="inline-flex min-h-11 items-center gap-2 text-xs text-subtitulo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200">
-          Ver detalle <Maximize2 className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
+      <div className="flex items-center justify-between gap-2">
+  {dailyNavigation && !isToday && (
+    <button
+      type="button"
+      onClick={onReturnToday}
+      disabled={isProcessing}
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-xs text-subtitulo transition-colors active:text-fertiliapp-fuerte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+    >
+      <CalendarDays className="h-4 w-4" aria-hidden="true" />
+      Volver a hoy
+    </button>
+  )}
+
+  <button
+    type="button"
+    onClick={() => onExpand ? onExpand() : setFullOpen(true)}
+    aria-label="Ver detalle"
+    className="ml-auto inline-flex min-h-11 items-center gap-2 text-xs text-subtitulo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200"
+  >
+    Ver detalle <Maximize2 className="h-4 w-4" aria-hidden="true" />
+  </button>
+</div>
     </div>
     {(fullOpen || displayMode === 'detail') && <DayDetailFullScreen
       integrated={integrated}

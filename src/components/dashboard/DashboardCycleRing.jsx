@@ -1,11 +1,11 @@
 import React, { useId } from 'react';
 import { getSymbolAppearance, getSymbolColorPalette } from '@/config/fertilitySymbols';
 
-const SIZE = 160;
+const SIZE = 168;
 const CENTER = SIZE / 2;
 const DAYS = 28;
-const RADIUS = 59;
-const WIDTH = 17;
+const RADIUS = 61;
+const WIDTH = 18;
 const INNER = RADIUS - WIDTH / 2;
 const OUTER = RADIUS + WIDTH / 2;
 const STEP = 360 / DAYS;
@@ -48,6 +48,8 @@ function DashboardCycleRing({ currentDay, selectedDay, days = [] }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const spotId = `dashboard-ring-spot-${uid}`;
   const descId = `dashboard-ring-desc-${uid}`;
+  const centerId = `dashboard-ring-center-${uid}`;
+const futureId = `dashboard-ring-future-${uid}`;
   if (!Number.isInteger(currentDay) || currentDay < 1) return null;
 
   const firstDay = Math.max(1, currentDay - DAYS + 1);
@@ -60,8 +62,13 @@ function DashboardCycleRing({ currentDay, selectedDay, days = [] }) {
     const symbol = hasRecord ? info?.symbol : null;
     const peak = future ? null : info?.peakStatus;
     const palette = getSymbolColorPalette(symbol);
-    const fill = future ? '#FFFFFF' : !hasRecord ? '#F0F1F3' :
-      symbol === 'spot' ? `url(#${spotId})` : palette.main;
+    const fill = future
+  ? `url(#${futureId})`
+  : !hasRecord
+    ? '#E7EBF0'
+    : symbol === 'spot'
+      ? `url(#${spotId})`
+      : palette.main;
     const label = future ? 'Día futuro' : !hasRecord ? 'Sin registro' : getSymbolAppearance(symbol).label;
     const a = -90 + i * STEP;
     return { day, a, b: a + STEP, mid: a + STEP / 2, fill, future, symbol, peak, label };
@@ -73,7 +80,7 @@ function DashboardCycleRing({ currentDay, selectedDay, days = [] }) {
   ).join('. ');
 
   return (
-    <div className="w-full max-w-[160px] min-w-0 justify-self-end">
+    <div className="w-full max-w-[168px] min-w-0 justify-self-end">
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img"
         aria-label={`Resumen del ciclo: días ${firstDay} a ${currentDay}. Hoy: día ${currentDay}.${selectedDay != null ? ` Día consultado: ${selectedDay}.` : ''}`}
         aria-describedby={descId} focusable="false"
@@ -84,16 +91,42 @@ function DashboardCycleRing({ currentDay, selectedDay, days = [] }) {
             <rect width="5" height="5" fill={getSymbolColorPalette('spot').main} />
             <circle cx="2.5" cy="2.5" r="1.15" fill="#FFFFFF" opacity=".9" />
           </pattern>
+          <linearGradient id={futureId} x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0%" stopColor="#FFFFFF" />
+  <stop offset="100%" stopColor="#F2F5F8" />
+</linearGradient>
+
+<linearGradient id={centerId} x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0%" stopColor="#FFFFFF" stopOpacity=".96" />
+  <stop offset="100%" stopColor="#FBEFF3" stopOpacity=".98" />
+</linearGradient>
         </defs>
         <circle cx={CENTER} cy={CENTER} r={RADIUS} fill="none" stroke="#E9D8DF" strokeWidth={WIDTH + 1} />
         {segments.map((s) => (
-          <path key={s.day} d={wedge(s.a, s.b)} fill={s.fill}
-            stroke={s.symbol === 'white' ? getSymbolColorPalette('white').border : s.future ? '#E5E7EB' : 'none'}
-            strokeWidth={s.symbol === 'white' ? 1.2 : s.future ? .65 : 0} strokeLinejoin="round" />
-        ))}
+  <path
+    key={s.day}
+    d={wedge(s.a, s.b)}
+    fill={s.fill}
+    stroke={
+      s.symbol === 'white'
+        ? getSymbolColorPalette('white').border
+        : s.future
+          ? '#D6DCE4'
+          : 'none'
+    }
+    strokeWidth={
+      s.symbol === 'white'
+        ? 1.25
+        : s.future
+          ? 1
+          : 0
+    }
+    strokeLinejoin="round"
+  />
+))}
         {segments.map((s) => (
           <g key={`separator-${s.day}`}>
-            {radialLine(INNER, OUTER, s.a, { stroke: '#FFF7F9', strokeWidth: .85 })}
+            {radialLine(INNER, OUTER, s.a, { stroke: '#FFF8FA', strokeWidth: 1 })}
           </g>
         ))}
         {/* Los marcadores son orientativos a tamaño pequeño; DayDetail conserva el estado completo. */}
@@ -107,7 +140,6 @@ function DashboardCycleRing({ currentDay, selectedDay, days = [] }) {
         <text x={CENTER} y="77" textAnchor="middle" fill="#704554" fontSize="20" fontWeight="600">{firstDay}–{currentDay}</text>
         <text x={CENTER} y="92" textAnchor="middle" fill="#9B7283" fontSize="9">días del ciclo</text>
       </svg>
-      <p className="mb-[3px] mt-px text-center text-[10px] text-[#8B6B79]">Días del ciclo</p>
     </div>
   );
 }

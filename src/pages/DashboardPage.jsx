@@ -325,13 +325,24 @@ const getCycleStatusTone = (status) => {
 
   return (
     <div className="relative flex flex-col gap-4">
-      <section className="overflow-hidden rounded-2xl border border-[#ECDFE5] bg-white shadow-[0_4px_13px_rgba(142,89,120,0.04)]">
-        <header className="relative isolate bg-[#FFF1F5] px-4 pb-2 pt-3">
+      <section className="relative overflow-hidden rounded-[24px] border border-[#E9D8DF] bg-white shadow-[0_10px_28px_rgba(142,89,120,0.08),0_2px_8px_rgba(142,89,120,0.05)]">
+        <div
+  aria-hidden="true"
+  className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[220px] bg-[linear-gradient(180deg,rgba(255,255,255,0.38),rgba(255,255,255,0)_58%)]"
+/>
+        <header className="relative isolate z-[1] border-b border-[#F2E4E9] bg-[linear-gradient(180deg,#FFF4F7_0%,#FDEFF3_100%)] px-4 pb-3 pt-3">
           <DashboardHeaderRibbons />
-          <div className="flex items-center justify-between gap-2">
-            <h1 className="text-[22px] font-semibold tracking-tight text-titulo">Hoy</h1>
-            {bluetoothEnabled && <DashboardBluetoothStatus />}
-          </div>
+          <div className="relative flex items-center justify-between gap-2">
+  <h1 className="text-[22px] font-semibold tracking-tight text-titulo">
+    Hoy
+  </h1>
+
+  {bluetoothEnabled && (
+    <div className="absolute right-0 top-1/2 z-10 -translate-y-1/2">
+      <DashboardBluetoothStatus />
+    </div>
+  )}
+</div>
           <div className="grid min-h-[145px] grid-cols-[minmax(0,1fr)_minmax(0,43%)] items-center gap-1.5 max-[365px]:min-h-[125px]">
             <div className="min-w-0">
               <p className="mb-2.5 text-sm font-medium leading-snug text-[#704554]">{format(parseISO(todayIsoDate), 'EEEE, d MMMM', { locale: es })}</p>
@@ -344,9 +355,26 @@ const getCycleStatusTone = (status) => {
                 {cycleData.postpartumMode && <Badge className="border-rose-200 bg-rose-50 p-1 text-rose-600" aria-label="Modo postparto activado" title="Modo postparto activado"><Baby className="h-4 w-4" aria-hidden="true" /></Badge>}
               </div>
             </div>
-            <DashboardCycleRing currentDay={cycleData.currentDay} selectedDay={selectedDay} days={ringDays} />
+            <div className="flex min-w-0 flex-col items-center">
+  <DashboardCycleRing
+    currentDay={cycleData.currentDay}
+    selectedDay={selectedDay}
+    days={ringDays}
+  />
+
+  <button
+    type="button"
+    onClick={onEditStartDate}
+    title="Editar fecha de inicio del ciclo"
+    className="-mt-1 inline-flex min-h-9 items-center justify-center gap-1 rounded-lg px-2 text-xs text-[#863B56] transition-colors active:bg-white/70 active:text-fertiliapp-fuerte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+  >
+    <Edit className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+    Ciclo actual
+  </button>
+</div>
           </div>
         </header>
+  <div className="relative z-[1] bg-[linear-gradient(180deg,#FFFFFF_0%,#FFFCFD_100%)]">
   <DayDetail
     integrated
     dailyNavigation
@@ -375,6 +403,7 @@ const getCycleStatusTone = (status) => {
     onToggleRelations={onToggleRelations}
     onTogglePeak={onTogglePeak}
   />
+  </div>
       </section>
 
     {/* Resumen B5: una sola superficie; cada zona conserva su propia acción. */}
