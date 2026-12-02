@@ -6,7 +6,7 @@ import { transform } from 'esbuild';
 import { hooks, loadFrontend } from './helpers/load-frontend.mjs';
 
 const icons = ['ArrowLeft','ChevronLeft','ChevronRight','Edit2','Heart','Trash2',
-  'Thermometer','Droplets','Circle','FileText','Plus','Loader2'];
+  'MucusSectionIcon','Thermometer','Droplets','Circle','FileText','Plus','Loader2'];
 
 test('Mis registros: dos modos, misma fecha, cabecera integrada', async () => {
   const source = await readFile('src/pages/RecordsPage.jsx', 'utf8');

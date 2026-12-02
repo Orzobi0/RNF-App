@@ -199,14 +199,14 @@ const DataEntryForm = ({
   animate={{ opacity: 1, y: 0 }}
   transition={{ duration: 0.18, ease: 'easeOut' }}
 >
-  <div className="relative isolate flex min-h-[76px] shrink-0 items-center justify-center overflow-hidden bg-[#FFF4F7] px-12 pb-4 pt-3">
+  <div className="relative isolate flex h-12 min-h-[48px] shrink-0 items-center justify-center overflow-hidden bg-[#FFF4F7] px-12">
     {/* Cintas fluidas inspiradas en el logotipo. Decorativas, sin capturar pulsaciones. */}
     <svg aria-hidden="true" focusable="false" viewBox="0 0 400 88" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
       <path d="M0 49 C98 8 162 95 264 64 C329 44 367 9 400 13 L400 88 L0 88 Z" fill="#FCE8EF" />
       <path d="M0 58 C103 15 163 86 262 66 C333 51 366 7 400 4 L400 31 C348 29 319 71 263 76 C168 96 81 24 0 76 Z" fill="#EBA0B8" opacity="0.24" />
       <path d="M0 70 C84 30 157 91 265 71 C327 59 364 34 400 23 L400 47 C343 39 320 79 265 83 C160 101 86 42 0 88 Z" fill="#F4B9CD" opacity="0.30" />
     </svg>
-    <h2 className="relative text-center text-xl font-bold tracking-tight text-[#863B56]">
+    <h2 className="relative text-center text-xl font-semibold leading-6 text-[#863B56]">
       {isEditing ? 'Editar registro' : 'Añadir registro'}
     </h2>
     {onCancel && (
@@ -216,7 +216,7 @@ const DataEntryForm = ({
         variant="ghost"
         size="icon"
         aria-label="Cerrar formulario"
-        className="absolute right-2 top-2 h-11 w-11 rounded-full text-[#863B56] hover:bg-rose-100/70 hover:text-[#863B56]"
+        className="absolute right-1 top-0.5 h-11 w-11 rounded-full text-[#863B56] hover:bg-rose-100/70 hover:text-[#863B56]"
       >
         <X className="h-5 w-5" />
       </Button>

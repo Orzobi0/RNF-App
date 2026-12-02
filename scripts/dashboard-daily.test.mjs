@@ -153,10 +153,11 @@ test('Compacto diario: navegación, retorno, Atrás y editores únicos con fecha
     cn: (...v) => v.filter(Boolean).join(' '), motion: new Proxy({}, { get: (_, key) => key }),
   });
   const { DayDetail } = await loadFrontend('src/components/DayDetail.jsx', bindings, ['DayDetail']);
-  const props = { integrated: true, dailyNavigation: true, isToday: true, isoDate: '2026-01-03',
+  const props = { formOpen: false, integrated: true, dailyNavigation: true, isToday: true, isoDate: '2026-01-03',
     canPreviousDay: true, canNextDay: false,
     details: { record: { id: 'one', measurementsLoaded: true, measurementsComplete: true, measurements: [] } },
     onPreviousDay: () => calls.push('previous'), onNextDay: () => calls.push('next'), onReturnToday: () => calls.push('today'),
+    onEdit: record => calls.push({ edit: record.id }), onAdd: iso => calls.push({ add: iso }),
     onSaveDetails: (iso, values) => calls.push({ iso, values }),
   };
   const render = () => { backs = []; return nodes(h.render(() => ({ props: { value: DayDetail(props) } }))); };
@@ -181,6 +182,24 @@ test('Compacto diario: navegación, retorno, Atrás y editores únicos con fecha
     assert.equal(view.find(n => n.type === name).props.isoDate, props.isoDate);
   }
   view.find(n => n.type === 'ObservationsQuickEditSheet').props.onOpenChange(false); render();
+  // The pending async load must not remove the detail's back layer. The form
+  // temporarily replaces its UI, then returns to current data at the same date.
+  for (const saved of [true, false]) {
+    props.details = { record: saved ? { id: 'one', isoDate: props.isoDate } : null };
+    view = render();
+    view.find(n => n.type === 'DayDetailFullScreen').props.onEditAll();
+    assert.deepEqual(calls.at(-1), saved ? { edit: 'one' } : { add: props.isoDate });
+    assert.ok(render().some(n => n.type === 'DayDetailFullScreen'));
+    assert.ok(backs.some(b => b.active));
+    props.formOpen = true;
+    assert.equal(render().some(n => n.type === 'DayDetailFullScreen'), false);
+    backs.find(b => b.active).close(); // The underlying detail cannot consume form Back.
+    props.details = { record: { id: 'updated', isoDate: props.isoDate }, observationsText: 'Actualizado' };
+    props.formOpen = false;
+    const returned = render().find(n => n.type === 'DayDetailFullScreen').props;
+    assert.equal(returned.isoDate, props.isoDate);
+    assert.equal(returned.details.observationsText, 'Actualizado');
+  }
   backs.find(b => b.active).close();
   assert.equal(render().some(n => n.type === 'DayDetailFullScreen'), false);
 });

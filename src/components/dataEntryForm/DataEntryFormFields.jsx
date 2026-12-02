@@ -1,3 +1,4 @@
+import { MucusSectionIcon } from '@/components/dataEntryForm/MucusSectionIcon';
 import TemperatureMeasurementsSheet from '@/components/TemperatureMeasurementsSheet';
 import { normalizeMeasurements, newManualMeasurement } from '@/lib/temperatureMeasurements';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -917,37 +918,11 @@ const [activeSection, setActiveSection] = useState(() => {
 ];
 
   // Formulario continuo: sin tarjetas ni franjas laterales. El motivo curvo se limita al título.
-  const formSectionSurfaceClass = 'relative px-3 py-3';
-  const formSectionTitleClass = 'flex min-w-0 items-center gap-2 text-[15px] font-semibold leading-tight';
+  const formSectionSurfaceClass = 'relative px-3 py-[14px]';
+  const formSectionTitleClass = 'relative flex min-h-7 min-w-0 w-full items-center gap-2 text-[15px] font-[650] leading-5';
   const sectionTitleMark = (color) => (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 48 6" className="pointer-events-none absolute bottom-0 left-0 h-[5px] w-12">
-      <path d="M0 4 C13 0 28 -1 48 5 C29 2 15 4 3 6 Z" fill={color} opacity="0.42" />
-    </svg>
+    <span aria-hidden="true" className="pointer-events-none absolute -bottom-[3px] left-0 h-px w-full opacity-[.27]" style={{ background: `linear-gradient(90deg,${color},#fff)` }} />
   );
-  const MucusSectionIcon = ({ className = '' }) => (
-  <svg
-    aria-hidden="true"
-    focusable="false"
-    viewBox="0 0 24 24"
-    className={className}
-    fill="none"
-  >
-    <path
-      d="M7.5 3 C7.5 3 2.5 8.5 2.5 13 A5 5 0 0 0 12.5 13 C12.5 8.5 7.5 3 7.5 3 Z"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-     <circle
-      cx="18"
-      cy="13"
-      r="3.5"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    />
-  </svg>
-);
 
   // Campos planos con línea inferior, como los de Temperatura.
   const flatMucusInputClass =
@@ -970,10 +945,10 @@ const [activeSection, setActiveSection] = useState(() => {
                   key={idx}
                   className={cn(formSectionSurfaceClass, 'space-y-2')}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <Label className={cn(formSectionTitleClass, 'text-[#8b571c]')}>
-                      <Thermometer className="h-5 w-5 shrink-0" aria-hidden="true" />
-                      <span className="relative pb-2">
+                  <div className="relative flex items-center justify-between gap-2">
+                    <Label className={cn(formSectionTitleClass, 'static text-[#A76C21]')}>
+                      <Thermometer className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                      <span className="contents">
                         Temperatura
                         {sectionTitleMark('#E3A65B')}
                       </span>
@@ -1260,9 +1235,9 @@ const [activeSection, setActiveSection] = useState(() => {
         const hasAppearanceText = Boolean(mucusAppearance && mucusAppearance.trim());
         return (
           <div className={cn(formSectionSurfaceClass, 'space-y-2')}>
-            <h3 className={cn(formSectionTitleClass, 'text-[#386364]')}>
-  <MucusSectionIcon className="h-5 w-5 shrink-0 text-[#3A8F91]" />
-  <span className="relative pb-2">
+            <h3 className={cn(formSectionTitleClass, 'text-[#357E83]')}>
+  <MucusSectionIcon className="h-[18px] w-[18px] shrink-0" />
+  <span className="contents">
     Moco cervical
     {sectionTitleMark('#56B4B5')}
   </span>
@@ -1375,9 +1350,9 @@ const [activeSection, setActiveSection] = useState(() => {
       case 'observations':
         return (
           <div className={cn(formSectionSurfaceClass, 'space-y-2')}>
-            <Label htmlFor="observations" className={cn(formSectionTitleClass, 'text-[#765288]')}>
-              <FileText className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span className="relative pb-2">
+            <Label htmlFor="observations" className={cn(formSectionTitleClass, 'text-[#9163A8]')}>
+              <FileText className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+              <span className="contents">
                 Observaciones
                 {sectionTitleMark('#AD81C8')}
               </span>
@@ -1670,7 +1645,7 @@ const [activeSection, setActiveSection] = useState(() => {
           animate={{ opacity: 1, height: 'auto' }}
           exit={{ opacity: 0, height: 0 }}
           transition={{ duration: 0.18, ease: 'easeInOut' }}
-          className="overflow-hidden [&:not(:first-child)]:border-t [&:not(:first-child)]:border-[#E8D0DA]"
+          className="relative overflow-hidden [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:inset-x-0 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-[3px] [&:not(:first-child)]:before:bg-[linear-gradient(#eadddf_0_1px,#f4edf0_1px_3px)]"
         >
           <div className="pt-1">
             {renderSectionContent(section.key)}

@@ -15,7 +15,7 @@ function nodes(value, result = []) {
 }
 
 const iconNames = ['ArrowLeft','ChevronLeft','ChevronRight','Edit2','Heart','Trash2',
-  'Thermometer','Droplets','Circle','FileText','Plus','Loader2'];
+  'MucusSectionIcon','Thermometer','Droplets','Circle','FileText','Plus','Loader2'];
 
 test('DayDetail grande: título, cabecera, acciones y navegación sin sección duplicada de símbolo', async () => {
   const h = hooks();

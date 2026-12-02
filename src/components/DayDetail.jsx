@@ -55,6 +55,8 @@ const DayDetail = ({
   canPreviousDay = false,
   canNextDay = false,
   displayMode = 'monthly',
+  formOpen = null,
+  formDate = null,
   integrated = false,
   dailyNavigation = false,
   isToday = false,
@@ -79,8 +81,12 @@ const hasPersistedRecord = Boolean(persistedRecord);
   const [fullMeasurementCount, setFullMeasurementCount] = useState(null);
   // El Atrás de Android vuelve primero a la tarjeta compacta, sin cambiar de pestaña.
   useBackClose(fullOpen, () => {
-    if (!temperaturesOpen && !mucusField && !observationsOpen && !symbolOpen) setFullOpen(false);
+    if (!formOpen && !temperaturesOpen && !mucusField && !observationsOpen && !symbolOpen) setFullOpen(false);
   });
+  useEffect(() => {
+    // Choosing another date deliberately keeps the existing return to compact.
+    if (formOpen && formDate && formDate !== isoDate) setFullOpen(false);
+  }, [formOpen, formDate, isoDate]);
   useEffect(() => {
     if (displayMode === 'detail' && fullOpen) setFullOpen(false);
   }, [displayMode, fullOpen]);
@@ -144,7 +150,7 @@ const hasPersistedRecord = Boolean(persistedRecord);
   // La colección puede estar cargada solo parcialmente en el resumen diario.
   // No mostrar un número de mediciones que no esté confirmado.
   useEffect(() => {
-    if (!fullOpen && displayMode !== 'detail') return undefined;
+    if (formOpen || (!fullOpen && displayMode !== 'detail')) return undefined;
     let cancelled = false;
     if (!persistedRecord) {
       setFullMeasurementCount(0);
@@ -169,7 +175,7 @@ const hasPersistedRecord = Boolean(persistedRecord);
         if (!cancelled) setFullMeasurementCount(-1);
       });
     return () => { cancelled = true; };
-  }, [fullOpen, displayMode, isoDate, persistedRecord?.id, persistedRecord?.measurementsLoaded,
+  }, [fullOpen, formOpen, displayMode, isoDate, persistedRecord?.id, persistedRecord?.measurementsLoaded,
     persistedRecord?.measurementsComplete, onLoadMeasurements]);
   const [isPeakProcessing, setIsPeakProcessing] = useState(false);
 
@@ -788,7 +794,7 @@ const footerIconButtonClass =
   </button>
 </div>
     </div>
-    {(fullOpen || displayMode === 'detail') && <DayDetailFullScreen
+    {!formOpen && (fullOpen || displayMode === 'detail') && <DayDetailFullScreen
       integrated={integrated}
       inline={displayMode === 'detail'}
       id={displayMode === 'detail' ? id : undefined}
@@ -816,7 +822,8 @@ const footerIconButtonClass =
       symbolLabel={symbolLabel}
       onSymbol={() => setSymbolOpen(true)}
       onEditAll={() => {
-        setFullOpen(false);
+        // Dashboard keeps the back layer and date while the form loads and edits.
+        if (formOpen === null) setFullOpen(false);
         if (hasPersistedRecord) handleEdit(); else handleAdd();
       }}
       onTemperatures={temperaturesLoading ? cancelTemperatureLoad : openTemperatures}

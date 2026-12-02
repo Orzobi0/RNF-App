@@ -52,6 +52,8 @@ import {
 const DATA_ENTRY_FORM_DRAFT_KEY = 'dashboard:data-entry-form-draft';
 
 const CycleOverviewCard = ({
+  formOpen = false,
+  formDate = null,
   todayIsoDate,
   onLoadMeasurements,
   onSaveMeasurements,
@@ -419,6 +421,8 @@ const getCycleStatusTone = (status) => {
     canNextDay={Boolean(cycleStartDate && resolvedActivePoint?.isoDate && differenceInDays(parseISO(resolvedActivePoint.isoDate), cycleStartDate) + 1 < cycleData.currentDay)}
     onPreviousDay={() => changeExpandedDetailDay(-1)}
     onNextDay={() => changeExpandedDetailDay(1)}
+    formOpen={formOpen}
+    formDate={formDate}
     onEdit={onEdit}
     onLoadMeasurements={onLoadMeasurements}
     onSaveMeasurements={onSaveMeasurements}
@@ -1338,6 +1342,8 @@ const handleConfirmDeleteRecord = useCallback(async () => {
   key={`${user?.uid ?? ""}:${currentCycle.id}:${currentCycle.startDate}`}
   todayIsoDate={todayIsoDate}
   cycleData={{ ...currentCycle, currentDay, records: currentCycle.data }}
+  formOpen={showForm || showNewCycleDialog}
+  formDate={editingRecord?.isoDate}
   onEdit={handleEdit}
   onLoadMeasurements={loadDayMeasurements}
   onSaveMeasurements={saveDayMeasurements}
