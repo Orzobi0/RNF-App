@@ -10,6 +10,7 @@ import React, {
   useCallback,
 } from 'react';
 import FertilityChart from '@/components/FertilityChart';
+import useChartSurfaceGeometry from '@/hooks/useChartSurfaceGeometry';
 import PhaseEducationSheet from '@/components/chartElements/PhaseEducationSheet';
 import InterpretationSettingsDialog from '@/components/InterpretationSettingsDialog';
 import { useCycleData } from '@/hooks/useCycleData';
@@ -196,14 +197,14 @@ const PhaseInfoFloatingCard = ({
 
   const shellStyle = isRotated && viewport?.w && viewport?.h
     ? {
-        left: '50%',
-        top: '50%',
+        left: viewport.x + viewport.w / 2,
+        top: viewport.y + viewport.h / 2,
         width: `${viewport.h}px`,
         height: `${viewport.w}px`,
         transform: 'translate(-50%, -50%) rotate(90deg)',
         transformOrigin: 'center center',
       }
-    : undefined;
+    : { left: viewport?.x, top: viewport?.y, width: viewport?.w };
 
   return (
     <div
@@ -223,12 +224,10 @@ const PhaseInfoFloatingCard = ({
             : 'w-[calc(100vw-7rem)] min-w-[12.5rem] max-w-[18rem]'
         }`}
         style={{
-          marginTop: isRotated
-            ? 'calc(env(safe-area-inset-left, 0px) + 0.75rem)'
-            : 'calc(env(safe-area-inset-top, 0px) + 0.75rem)',
+          marginTop: '0.75rem',
           maxHeight: isRotated
-            ? 'min(calc(100dvh - env(safe-area-inset-left, 0px) - 1.5rem), 10rem)'
-            : 'min(calc(100dvh - env(safe-area-inset-top, 0px) - 1.5rem), 14rem)',
+            ? `min(${viewport?.w - 24}px, 10rem)`
+            : `min(${viewport?.h - 24}px, 14rem)`,
         }}
         onClick={(event) => event.stopPropagation()}
       >
@@ -476,51 +475,6 @@ const ChartPage = () => {
   const suppressAutoFullscreenUntilPortraitRef = useRef(false);
   const isFullScreenRef = useRef(isFullScreen);
   const forceLandscapeRef = useRef(forceLandscape);
-  const readViewport = () => {
-  if (typeof window === 'undefined') return { w: 0, h: 0 };
-  const vv = window.visualViewport;
-  const w = vv?.width ?? window.innerWidth ?? 0;
-  const h = vv?.height ?? window.innerHeight ?? 0;
-  return { w: Math.round(w), h: Math.round(h) };
-};
-
-const [viewport, setViewport] = useState(readViewport);
-
-const setViewportIfChanged = useCallback((nextViewport) => {
-  setViewport((prev) =>
-    prev.w === nextViewport.w && prev.h === nextViewport.h ? prev : nextViewport
-  );
-}, []);
-
-useEffect(() => {
-  if (typeof window === 'undefined') return undefined;
-
-  let raf = 0;
-  const vv = window.visualViewport;
-
-  const onResize = () => {
-    if (raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => setViewportIfChanged(readViewport()));
-  };
-
-  window.addEventListener('resize', onResize);
-  window.addEventListener('orientationchange', onResize);
-
-  vv?.addEventListener('resize', onResize);
-  vv?.addEventListener('scroll', onResize);
-
-  onResize();
-
-  return () => {
-    if (raf) cancelAnimationFrame(raf);
-    window.removeEventListener('resize', onResize);
-    window.removeEventListener('orientationchange', onResize);
-    vv?.removeEventListener('resize', onResize);
-    vv?.removeEventListener('scroll', onResize);
-  };
-}, [setViewportIfChanged]);
-
-const applyRotation = isFullScreen && forceLandscape && viewport.w < viewport.h;
   const [showForm, setShowForm] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
   const [initialSectionKey, setInitialSectionKey] = useState(null);
@@ -585,6 +539,16 @@ useEffect(() => {
 }, [settingsOpen, drawerMounted]);
   const [phaseOverlay, setPhaseOverlay] = useState(null);
   const [phaseEducationOverlay, setPhaseEducationOverlay] = useState(null);
+  const geometryEditorActive = Boolean(
+    temperatureRecord || observationsTarget || symbolTarget || mucusTarget || showForm ||
+    showNewCycleDialog || settingsOpen || interpretationSettingsOpen || phaseEducationOverlay ||
+    calculatorEditor.dialogs.isCpmDialogOpen || calculatorEditor.dialogs.isT8DialogOpen ||
+    calculatorEditor.dialogs.showCpmDeleteDialog || calculatorEditor.dialogs.showT8DeleteDialog
+  );
+  const { probeRef: chartSurfaceProbeRef, geometry: chartSurface } =
+    useChartSurfaceGeometry(geometryEditorActive, isFullScreen);
+  const viewport = chartSurface ?? { w: 0, h: 0, x: 0, y: 0, portrait: true };
+  const applyRotation = isFullScreen && forceLandscape && viewport.portrait;
   const [chartSettings, setChartSettings] = useState(() => {
     const defaults = normalizeStoredPreferences(PREFERENCE_DEFAULTS);
     return {
@@ -706,9 +670,7 @@ useEffect(() => {
     };
   }, [isFullScreen]);;
 
-  useLayoutEffect(() => {
-    window.dispatchEvent(new Event('resize'));
-  }, [orientation, isFullScreen]);
+
   
   useEffect(() => {
     isFullScreenRef.current = isFullScreen;
@@ -717,18 +679,9 @@ useEffect(() => {
   useEffect(() => {
     forceLandscapeRef.current = forceLandscape;
   }, [forceLandscape]);
-  useEffect(() => {
-  if (typeof window === 'undefined') return undefined;
-
-  let raf = 0;
-
-  const handleOrientationChange = () => {
-    if (raf) cancelAnimationFrame(raf);
-
-    raf = requestAnimationFrame(() => {
-      const nextOrientation =
-        window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
-
+  useLayoutEffect(() => {
+    if (!chartSurface) return;
+    const nextOrientation = chartSurface.portrait ? 'portrait' : 'landscape';
       setOrientation((prev) => (prev === nextOrientation ? prev : nextOrientation));
 
       if (!isIPhoneOrIPod) return;
@@ -760,20 +713,7 @@ useEffect(() => {
         forceLandscapeRef.current = false;
         isFullScreenRef.current = false;
       }
-    });
-  };
-
-  window.addEventListener('resize', handleOrientationChange);
-  window.addEventListener('orientationchange', handleOrientationChange);
-
-  handleOrientationChange();
-
-  return () => {
-    if (raf) cancelAnimationFrame(raf);
-    window.removeEventListener('resize', handleOrientationChange);
-    window.removeEventListener('orientationchange', handleOrientationChange);
-  };
-}, [isIPhoneOrIPod]);
+  }, [chartSurface?.portrait, isIPhoneOrIPod]);
   const loadTemperatures = useCallback(async (record, options) => {
     return loadRecordMeasurements(record, targetCycle.id, getMeasurementsForEntry, options);
   }, [targetCycle?.id, getMeasurementsForEntry]);
@@ -1043,31 +983,27 @@ useEffect(() => {
   const baseStyle = {
     backgroundColor: '#FFF8FA',
   };
-  const containerStyle = isFullScreen
-  ? {
-      ...baseStyle,
-      boxSizing: 'border-box',
-    }
-  : {
-      ...baseStyle,
-      height: '100%',
-      maxHeight: '100%',
-      boxSizing: 'border-box',
-    };
+  const containerStyle = {
+    ...baseStyle,
+    position: 'fixed',
+    left: viewport.x, top: viewport.y, width: viewport.w, height: viewport.h,
+    boxSizing: 'border-box',
+    visibility: chartSurface ? 'visible' : 'hidden',
+  };
 
       const isRotatedFullScreen = isFullScreen && applyRotation;
       
 
       const normalDrawerClassName =
-  `fixed top-0 right-0 z-[320] h-app w-72 sm:w-80 transform transition-transform duration-300 ease-in-out ${
+  `absolute top-0 right-0 z-[320] h-full w-72 sm:w-80 transform transition-transform duration-300 ease-in-out ${
     settingsOpen ? 'translate-x-0' : 'translate-x-full'
   }`;
 
 const rotatedStageStyle = applyRotation
   ? {
       position: 'fixed',
-      left: '50%',
-      top: '50%',
+      left: viewport.x + viewport.w / 2,
+      top: viewport.y + viewport.h / 2,
       width: `${viewport.h}px`,
       height: `${viewport.w}px`,
       transform: 'translate(-50%, -50%) rotate(90deg)',
@@ -1076,11 +1012,8 @@ const rotatedStageStyle = applyRotation
       pointerEvents: settingsOpen ? 'auto' : 'none',
       boxSizing: 'border-box',
 
-      // padding “mapeando” safe-area al escenario rotado
-      paddingTop: 'calc(env(safe-area-inset-left) + 8px)',
-      paddingRight: 'calc(env(safe-area-inset-top) + 8px)',
-      paddingBottom: 'calc(env(safe-area-inset-right) + 8px)',
-      paddingLeft: 'calc(env(safe-area-inset-bottom) + 8px)',
+      // The surface already excludes system insets.
+      padding: 8,
     }
   : undefined;
 
@@ -2542,7 +2475,7 @@ const isManualFertile =
 
   const handleToggleFullScreen = () => {
   const isCurrentlyLandscape =
-    typeof window !== 'undefined' && window.innerWidth > window.innerHeight;
+    !viewport.portrait;
 
   if (!isFullScreen) {
     autoFullscreenRef.current = false;
@@ -2554,13 +2487,6 @@ const isManualFertile =
     setIsFullScreen(true);
     setForceLandscape(true);
 
-    if (typeof window !== 'undefined') {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          window.dispatchEvent(new Event('resize'));
-        });
-      });
-    }
     return;
   }
 
@@ -2577,13 +2503,6 @@ const isManualFertile =
     setIsFullScreen(true);
     setForceLandscape(true);
 
-    if (typeof window !== 'undefined') {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          window.dispatchEvent(new Event('resize'));
-        });
-      });
-    }
     return;
   }
 
@@ -2597,7 +2516,7 @@ const isManualFertile =
   setForceLandscape(false);
 
   const nextOrientation =
-    typeof window !== 'undefined' && window.innerWidth > window.innerHeight
+    !viewport.portrait
       ? 'landscape'
       : 'portrait';
 
@@ -2606,15 +2525,10 @@ const isManualFertile =
 };
 
   return (
-    <MainLayout hideBottomNav={isFullScreen} statusBarBackground={baseStyle.backgroundColor}>
-      <div
-  className={
-    isFullScreen
-      ? 'fixed inset-0 z-50 overflow-hidden'
-      : 'relative w-full h-full overflow-hidden'
-  }
-  style={containerStyle}
->
+    <MainLayout chartSurface hideBottomNav={isFullScreen} statusBarBackground={baseStyle.backgroundColor}>
+      <div ref={chartSurfaceProbeRef} aria-hidden="true"
+        className={isFullScreen ? 'chart-surface-probe chart-surface-fullscreen' : 'chart-surface-probe relative w-full h-full'} />
+      <div data-chart-surface className="z-50 overflow-hidden" style={containerStyle}>
         {chartCycleLabel && (
   <div className="pointer-events-none absolute z-[120]" style={{ inset: 0 }}>
     {isRotatedFullScreen ? (
@@ -2633,7 +2547,7 @@ const isManualFertile =
       style={{
         position: 'absolute',
         left: '50%',
-        top: 'calc(env(safe-area-inset-left, 0px) + 12px)',
+        top: '12px',
         transform: 'translateX(-50%)',
       }}
     >
@@ -2659,7 +2573,7 @@ const isManualFertile =
         style={{
           position: 'absolute',
           left: '50%',
-          top: isFullScreen ? 'calc(env(safe-area-inset-top) + 12px)' : '12px',
+          top: '12px',
           transform: 'translateX(-50%)',
         }}
       >
@@ -2723,6 +2637,7 @@ const isManualFertile =
           isArchivedCycle={!isViewingCurrentCycle}
           cycleEndDate={targetCycle?.endDate ?? null}
           measuredViewport={viewport}
+          safeAreaHandled={true}
           temperatureRiseOverride={temperatureRiseOverride}
           fertileStartOverride={fertileStartOverride}
           temperatureRiseEditMode={temperatureRiseEditing}

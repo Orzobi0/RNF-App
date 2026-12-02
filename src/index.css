@@ -692,3 +692,19 @@ button.date-editor-toggle[aria-pressed="true"] svg {
 .android-chart-scroll::-webkit-scrollbar-thumb:hover {
   background: #cbd5e1;
 }
+
+/* Chart fullscreen owns the remaining safe area once, before visual rotation.
+   Capacitor zero is authoritative when native WebView padding already owns it. */
+.chart-layout {
+  height: calc(var(--app-vh, 1vh) * 100);
+  min-height: 0;
+}
+.chart-layout > main { min-height: 0; }
+.chart-surface-fullscreen {
+  position: fixed;
+  top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}

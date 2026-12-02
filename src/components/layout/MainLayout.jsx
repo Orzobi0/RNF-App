@@ -73,7 +73,7 @@ const updateThemeColor = (color) => {
   themeColor.setAttribute('content', color);
 };
 
-const MainLayout = ({ children, hideBottomNav = false, statusBarBackground }) => {
+const MainLayout = ({ children, hideBottomNav = false, statusBarBackground, chartSurface = false }) => {
   const { pathname } = useLocation();
   const isAndroidNative = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
   const statusBarColor = isAndroidNative ? (statusBarBackground ?? getStatusBarColor(pathname)) : WEB_THEME_COLOR;
@@ -108,7 +108,7 @@ const MainLayout = ({ children, hideBottomNav = false, statusBarBackground }) =>
   }, [isAndroidNative]);
 
   return (
-    <div className={`relative flex min-h-app flex-col overflow-hidden${isAndroidNative ? ' android-layout' : ''}`}
+    <div className={`relative flex min-h-app flex-col overflow-hidden${isAndroidNative ? ' android-layout' : ''}${chartSurface ? ' chart-layout' : ''}`}
       style={isAndroidNative ? { '--status-bar-color': statusBarColor } : undefined}>
       {(!hideBottomNav || isAndroidNative) && <div aria-hidden="true"
         className={`status-bar-surface pointer-events-none absolute inset-x-0 top-0 h-[env(safe-area-inset-top)] ${isAndroidNative ? 'z-40' : 'z-20'}`}

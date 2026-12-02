@@ -34,14 +34,14 @@ const PhaseEducationSheet = ({
   const stageStyle =
     shouldUseRotatedLayout
       ? {
-          left: '50%',
-          top: '50%',
+          left: (viewport.x ?? 0) + viewport.w / 2,
+          top: (viewport.y ?? 0) + viewport.h / 2,
           width: `${viewport.h}px`,
           height: `${viewport.w}px`,
           transform: 'translate(-50%, -50%) rotate(90deg)',
           transformOrigin: 'center center',
         }
-      : undefined;
+      : viewport ? { left: viewport.x, top: viewport.y, width: viewport.w, height: viewport.h } : undefined;
 
   const handleScrollPointerDown = (event) => {
     if (!shouldUseRotatedLayout) return;
@@ -107,10 +107,10 @@ const PhaseEducationSheet = ({
           }`}
           style={{
             ...stageStyle,
-            paddingTop: shouldUseRotatedLayout
+            paddingTop: viewport ? '1.25rem' : shouldUseRotatedLayout
               ? 'calc(env(safe-area-inset-left, 0px) + 1.25rem)'
               : 'calc(env(safe-area-inset-top, 0px) + 1rem)',
-            paddingBottom: shouldUseRotatedLayout
+            paddingBottom: viewport ? '1rem' : shouldUseRotatedLayout
               ? 'calc(env(safe-area-inset-right, 0px) + 1rem)'
               : 'calc(env(safe-area-inset-bottom, 0px) + 1rem)',
           }}
@@ -119,7 +119,7 @@ const PhaseEducationSheet = ({
           <section
             className="pointer-events-auto flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-rose-100 bg-white text-left text-slate-700 shadow-2xl shadow-rose-200/50"
             style={{
-              maxHeight: shouldUseRotatedLayout
+              maxHeight: viewport ? '100%' : shouldUseRotatedLayout
                 ? '100%'
                 : 'min(82dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2rem))',
             }}

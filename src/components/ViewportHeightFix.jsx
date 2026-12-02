@@ -1,24 +1,25 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 export default function ViewportHeightFix() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     let raf = 0;
 
+    const writeHeight = () => {
+      const h = window.visualViewport?.height ?? window.innerHeight;
+      document.documentElement.style.setProperty("--app-vh", `${h * 0.01}px`);
+    };
     const apply = () => {
       if (raf) cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        const h = window.visualViewport?.height ?? window.innerHeight;
-        const vh = h * 0.01;
-        document.documentElement.style.setProperty("--app-vh", `${vh}px`);
+        writeHeight();
       });
     };
 
     const vv = window.visualViewport;
 
-    apply();
-    // iOS a veces “asienta” el viewport tras 1-2 ticks
-    setTimeout(apply, 50);
-    setTimeout(apply, 250);
+    // Initialize before paint; subsequent real viewport events keep editors
+    // responsive to the IME independently of the chart's held surface.
+    writeHeight();
 
     window.addEventListener("resize", apply, { passive: true });
     window.addEventListener("orientationchange", apply, { passive: true });

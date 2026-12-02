@@ -586,8 +586,8 @@ const InterpretationSettingsDialog = ({
       <div
         className="pointer-events-none fixed z-[450] p-0"
         style={{
-          left: `${position.x}px`,
-          top: `${position.y}px`,
+          left: `${(viewport?.x ?? 0) + position.x}px`,
+          top: `${(viewport?.y ?? 0) + position.y}px`,
           width: barWidth,
           transform: `translate(-50%, -50%) rotate(${isRotated ? 90 : 0}deg)`,
           transformOrigin: 'center center',
@@ -662,14 +662,14 @@ const InterpretationSettingsDialog = ({
     isRotated && viewport?.w && viewport?.h
       ? {
           position: 'fixed',
-          left: '50%',
-          top: '50%',
+          left: (viewport.x ?? 0) + viewport.w / 2,
+          top: (viewport.y ?? 0) + viewport.h / 2,
           width: `${viewport.h}px`,
           height: `${viewport.w}px`,
           transform: 'translate(-50%, -50%) rotate(90deg)',
           transformOrigin: 'center center',
         }
-      : undefined;
+      : viewport ? { left: viewport.x, top: viewport.y, width: viewport.w, height: viewport.h } : undefined;
   const dialogShellClassName = isRotated
     ? 'pointer-events-none fixed z-[500] flex items-end justify-center bg-transparent p-0'
     : 'pointer-events-none fixed inset-0 z-[500] flex items-end justify-center bg-transparent p-0 sm:items-center sm:p-4';
@@ -679,10 +679,10 @@ const InterpretationSettingsDialog = ({
     const dialogPanelStyle = isRotated
   ? {
       maxHeight: 'calc(100% - 16px)',
-      paddingBottom: 'env(safe-area-inset-left, 0px)',
+      paddingBottom: viewport ? 0 : 'env(safe-area-inset-left, 0px)',
     }
   : {
-      paddingBottom: 'env(safe-area-inset-bottom)',
+      paddingBottom: viewport ? 0 : 'env(safe-area-inset-bottom)',
     };
 
   return renderInBody(

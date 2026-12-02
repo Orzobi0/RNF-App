@@ -397,6 +397,7 @@ export const useFertilityChart = (
   rotatedSafeEndInsetPx = 0,
   temperatureRiseOverride = null,
   fertileStartOverride = null,
+  measuredViewport = null,
 ) => {
       const chartRef = useRef(null);
       const tooltipRef = useRef(null);
@@ -431,6 +432,9 @@ export const useFertilityChart = (
       useLayoutEffect(() => {
         const updateDimensions = () => {
           if (!chartRef.current) return;
+          // Do not initialize scroll/layout from the fallback size while the
+          // page is still measuring its real surface on first mount.
+          if (measuredViewport && (!measuredViewport.w || !measuredViewport.h)) return;
 
           const parentEl = chartRef.current.parentElement || chartRef.current;
           let parentW = parentEl.clientWidth || 600;
@@ -523,7 +527,7 @@ if (isFullScreen) {
             resizeObserver.disconnect();
           }
         };
-      }, [isFullScreen, data.length, visibleDays, orientation, forceLandscape, exportMode]);
+      }, [isFullScreen, data.length, visibleDays, orientation, forceLandscape, exportMode, measuredViewport?.w, measuredViewport?.h]);
 
   const validDataForLine = useMemo(
     () =>
@@ -1011,7 +1015,7 @@ const adjustedClientY = clientY - (vv?.offsetTop ?? 0);
   !exportMode &&
   isFullScreen &&
   forceLandscape &&
-  ((vv?.width ?? window.innerWidth ?? 0) < (vv?.height ?? window.innerHeight ?? 0));
+  node.dataset.chartRotated === 'true';
 
 let localX = adjustedClientX - chartRect.left;
 let localY = adjustedClientY - chartRect.top;

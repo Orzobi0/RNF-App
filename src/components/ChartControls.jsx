@@ -76,11 +76,11 @@ const isFullscreenHud = isFullScreen;
 const iconRotationClass = isFullscreenHud ? 'rotate-90' : '';
 
   const topGroupPos = isFullScreen
-  ? 'fixed top-[calc(env(safe-area-inset-top)+8px)] right-[calc(env(safe-area-inset-right)+8px)]'
+  ? 'absolute top-2 right-2'
   : 'absolute top-3 left-3';
 
 const bottomGroupPos = isFullScreen
-  ? 'fixed right-[calc(env(safe-area-inset-right)+8px)] bottom-[calc(env(safe-area-inset-bottom)+8px)]'
+  ? 'absolute right-2 bottom-2'
   : 'absolute top-3 right-3';
 
 const isRightAlignedTopGroup = isFullScreen;

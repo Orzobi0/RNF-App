@@ -1854,7 +1854,14 @@ const handleNextCalendarMonth = useCallback(() => {
     </AnimatePresence>
       <div className="relative z-10 mx-auto grid w-full max-w-2xl grid-cols-1 gap-2 px-4 pt-2 pb-24">
         <DataIssuesBanner issues={cycle?.issues} onReview={() => openDataRepairDialog?.(cycle?.id)} />
-        <div data-records-surface={recordsViewMode} className={cn('min-w-0 rounded-2xl', recordsViewMode === 'monthly' && 'bg-white')}>
+        <div
+  data-records-surface={recordsViewMode}
+  className={cn(
+    'min-w-0 rounded-2xl',
+    recordsViewMode === 'monthly' &&
+      'bg-white shadow-[0_0_0_1px_#FFFFFFB3,0_0_0_2px_#E5D3DB,0_10px_30px_rgba(142,89,120,0.09),0_2px_10px_rgba(142,89,120,0.05)]'
+  )}
+>
         <div className="relative z-30">
   <div className="w-full">
     <RecordsHeader

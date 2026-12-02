@@ -41,6 +41,7 @@ const FertilityChart = ({
   cycleEndDate = null,
   exportMode = false,
   measuredViewport = null,
+  safeAreaHandled = false,
   temperatureRiseOverride = null,
   fertileStartOverride = null,
   temperatureRiseEditMode = false,
@@ -94,8 +95,9 @@ const isIOS =
   };
 };
 
-const [viewport, setViewport] = useState(readViewport);
-const isViewportPortrait = viewport.w < viewport.h;
+const [localViewport, setViewport] = useState(readViewport);
+const viewport = measuredViewport ?? localViewport;
+const isViewportPortrait = viewport.portrait ?? (viewport.w < viewport.h);
 
 const setViewportIfChanged = useCallback((nextViewport) => {
   setViewport((prev) =>
@@ -104,7 +106,7 @@ const setViewportIfChanged = useCallback((nextViewport) => {
 }, []);
 
 useEffect(() => {
-  if (typeof window === 'undefined') return undefined;
+  if (measuredViewport || typeof window === 'undefined') return undefined;
 
   let raf = 0;
   const vv = window.visualViewport;
@@ -131,22 +133,13 @@ useEffect(() => {
   };
 }, [measuredViewport?.w, measuredViewport?.h, setViewportIfChanged]);
 
-useEffect(() => {
-  const externalW = Number(measuredViewport?.w);
-  const externalH = Number(measuredViewport?.h);
-  if (!Number.isFinite(externalW) || externalW <= 0 || !Number.isFinite(externalH) || externalH <= 0) {
-    return;
-  }
-  setViewportIfChanged({ w: Math.round(externalW), h: Math.round(externalH) });
-}, [measuredViewport?.w, measuredViewport?.h, setViewportIfChanged]);
-
   const applyRotation = !exportMode && isFullScreen && forceLandscape && isViewportPortrait;
   const isIOSFakeLandscape = isIOS && applyRotation;
   const [rotatedSafeStartInsetPx, setRotatedSafeStartInsetPx] = useState(0);
   const [rotatedSafeEndInsetPx, setRotatedSafeEndInsetPx] = useState(0);
 
 useEffect(() => {
-  if (typeof window === 'undefined' || typeof document === 'undefined' || !isIOSFakeLandscape) {
+  if (safeAreaHandled || typeof window === 'undefined' || typeof document === 'undefined' || !isIOSFakeLandscape) {
     setRotatedSafeStartInsetPx(0);
     setRotatedSafeEndInsetPx(0);
     return;
@@ -170,7 +163,7 @@ useEffect(() => {
 
   setRotatedSafeStartInsetPx(Math.round(measuredTop + 8));
   setRotatedSafeEndInsetPx(Math.round(measuredBottom + 4));
-}, [isIOSFakeLandscape, viewport.w, viewport.h]);
+}, [safeAreaHandled, isIOSFakeLandscape, viewport.w, viewport.h]);
    
   const {
     chartRef,
@@ -219,7 +212,8 @@ useEffect(() => {
     rotatedSafeStartInsetPx,
     rotatedSafeEndInsetPx,
     temperatureRiseOverride,
-    fertileStartOverride
+    fertileStartOverride,
+    measuredViewport
   );
   
   const MANUAL_DRAG_THRESHOLD_PX = 22;
@@ -421,13 +415,10 @@ manualDragRef.current = {
   event.preventDefault();
   event.stopPropagation();
 
-  const vv =
-    typeof window !== 'undefined' ? window.visualViewport : null;
-
   const isRotatedManualViewport =
     isFullScreen &&
     forceLandscape &&
-    ((vv?.width ?? window.innerWidth ?? 0) < (vv?.height ?? window.innerHeight ?? 0));
+    isViewportPortrait;
 
   let primaryDelta = 0;
 
@@ -478,6 +469,7 @@ manualDragRef.current = {
   manualBaselineTemp,
   isFullScreen,
   forceLandscape,
+  isViewportPortrait,
   onTemperatureRiseDraftBaselineChange,
   temperatureRiseEditMode,
 ]);
@@ -632,13 +624,10 @@ useEffect(() => {
       return;
     }
 
-    const vv =
-      typeof window !== 'undefined' ? window.visualViewport : null;
-
     const isRotatedManualViewport =
       isFullScreen &&
       forceLandscape &&
-      ((vv?.width ?? window.innerWidth ?? 0) < (vv?.height ?? window.innerHeight ?? 0));
+      isViewportPortrait;
 
     const buttonSize = 40;
 const manualTempLabelHeight = 22;
@@ -854,7 +843,7 @@ const adjustedClientY = event.clientY - (vv?.offsetTop ?? 0);
 const isRotated =
   isFullScreen &&
   forceLandscape &&
-  ((vv?.width ?? window.innerWidth ?? 0) < (vv?.height ?? window.innerHeight ?? 0));
+  isViewportPortrait;
 
 let localX = adjustedClientX - rect.left;
 
@@ -885,6 +874,7 @@ if (isRotated) {
     chartRef,
     isFullScreen,
     forceLandscape,
+    isViewportPortrait,
     getNearestDataIndexByX,
     allDataPoints,
     selectTemperatureRiseFirstHigh,
@@ -1935,14 +1925,19 @@ if (
   const isNewCycle = !previous || previous.cycleId !== cycleId;
   const requestedLeft = isNewCycle
     ? initialDayWidth * initialScrollIndex
-    : startX + previous.anchor * dayWidth;
+    : previous.atStart ? 0 : startX + previous.anchor * dayWidth;
   const nextLeft = Math.min(Math.max(0, requestedLeft), Math.max(0, node.scrollWidth - node.clientWidth));
   if (Math.abs(node.scrollLeft - nextLeft) > 0.5) node.scrollLeft = nextLeft;
+  const requestedTop = isNewCycle ? 0 : previous.scrollTop;
+  node.scrollTop = Math.min(requestedTop, Math.max(0, node.scrollHeight - node.clientHeight));
   scrollPositionRef.current = {
     cycleId, dayWidth, startX, scrollLeft: node.scrollLeft,
+    atStart: isNewCycle ? node.scrollLeft <= 0.5 : previous.atStart,
     // Retain the intended day even if a wider viewport temporarily fits the cycle.
     anchor: isNewCycle ? (node.scrollLeft - startX) / dayWidth : previous.anchor,
     viewportWidth: node.clientWidth, scrollWidth: node.scrollWidth,
+    scrollTop: requestedTop, actualScrollTop: node.scrollTop,
+    viewportHeight: node.clientHeight, scrollHeight: node.scrollHeight,
   };
   updateVisibleRange(node.scrollLeft);
 }, [
@@ -1952,6 +1947,7 @@ if (
   dimensions.width,
   dimensions.viewportWidth,
   dimensions.viewportHeight,
+  dimensions.contentHeight,
   orientation,
   getX,
   updateVisibleRange,
@@ -1967,8 +1963,14 @@ if (
       if (position && node.clientWidth === position.viewportWidth && node.scrollWidth === position.scrollWidth) {
         const left = Math.max(0, Math.min(node.scrollLeft, node.scrollWidth - node.clientWidth));
         if (Math.abs(left - position.scrollLeft) > 0.5) {
+          position.atStart = left <= 0.5;
           position.anchor = (left - position.startX) / position.dayWidth;
           position.scrollLeft = left;
+        }
+        if (node.clientHeight === position.viewportHeight && node.scrollHeight === position.scrollHeight &&
+            Math.abs(node.scrollTop - position.actualScrollTop) > 0.5) {
+          position.scrollTop = node.scrollTop;
+          position.actualScrollTop = node.scrollTop;
         }
       }
       setIsScrolling(true);
@@ -1997,66 +1999,8 @@ if (
   const isRotationStage = !exportMode && isFullScreen && forceLandscape;
   const shouldRotateStage = isRotationStage && applyRotation;
 
-// Angulo real que pintamos (0 o 90). Lo forzamos a animar al entrar.
-const [rotationAngle, setRotationAngle] = useState(applyRotation ? 90 : 0);
-const [rotationBooting, setRotationBooting] = useState(false);
-
-useEffect(() => {
-  if (!isRotationStage) {
-    setRotationBooting(false);
-    setRotationAngle(0);
-    return;
-  }
-
-  const target = applyRotation ? 90 : 0;
-
-  // Si no hay que rotar (viewport ya landscape), vuelve a 0 suave.
-  if (target === 0) {
-    setRotationBooting(false);
-    setRotationAngle(0);
-    return;
-  }
-
-  // Entrada a rotación: 1 frame oculto a 0deg, siguiente frame -> 90deg (se anima)
-  setRotationBooting(true);
-  setRotationAngle(0);
-
-  let raf1 = 0;
-  let raf2 = 0;
-
-  raf1 = requestAnimationFrame(() => {
-    setRotationAngle(90);
-    raf2 = requestAnimationFrame(() => setRotationBooting(false));
-  });
-
-  return () => {
-    if (raf1) cancelAnimationFrame(raf1);
-    if (raf2) cancelAnimationFrame(raf2);
-  };
-}, [applyRotation, isRotationStage]);
-
-useEffect(() => {
-  if (typeof window === 'undefined' || !isRotationStage) return undefined;
-
-  let raf1 = 0;
-  let raf2 = 0;
-  let raf3 = 0;
-
-  raf1 = requestAnimationFrame(() => {
-    window.dispatchEvent(new Event('resize'));
-    raf2 = requestAnimationFrame(() => {
-      window.dispatchEvent(new Event('resize'));
-      raf3 = requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-    });
-  });
-
-  return () => {
-    if (raf1) cancelAnimationFrame(raf1);
-    if (raf2) cancelAnimationFrame(raf2);
-    if (raf3) cancelAnimationFrame(raf3);
-  };
-}, [isRotationStage, applyRotation, viewport.w, viewport.h]);
-
+// Commit the final rotation and its measured dimensions together. Intermediate
+// angles with swapped dimensions clipped legends and invalidated hit coordinates.
 const rotationStageStyle = shouldRotateStage
   ? {
       position: 'absolute',
@@ -2064,17 +2008,12 @@ const rotationStageStyle = shouldRotateStage
       left: '50%',
       width: `${isViewportPortrait ? viewport.h : viewport.w}px`,
       height: `${isViewportPortrait ? viewport.w : viewport.h}px`,
-      transform: `translate3d(-50%, -50%, 0) rotate(${rotationAngle}deg)`,
+      transform: 'translate3d(-50%, -50%, 0) rotate(90deg)',
       transformOrigin: 'center center',
-      transition: effectiveReduceMotion
-        ? 'transform 120ms cubic-bezier(0.4, 0, 0.2, 1), opacity 120ms ease-out'
-        : 'transform 120ms cubic-bezier(0.2, 0, 0, 1), opacity 120ms ease',
-      willChange: 'transform, opacity',
-      opacity: rotationBooting ? 0 : 1,
     }
   : null;
 
-const safeAreaStyle = isFullScreen
+const safeAreaStyle = isFullScreen && !safeAreaHandled
   ? (shouldRotateStage
       ? {
           boxSizing: 'border-box',
@@ -2125,6 +2064,7 @@ const rotationWrapperStyle = rotationStageStyle
       {/* Contenedor principal del gráfico */}
       <motion.div
         ref={chartRef}
+        data-chart-rotated={shouldRotateStage ? 'true' : 'false'}
         className={`relative p-0 ring-1 ring-rose-200/60 ${containerClass} ${isAndroidNative ? 'android-chart-scroll' : ''}`}
         style={{
         background: showCanvasOverlay ? 'transparent' : undefined,
@@ -2177,7 +2117,6 @@ const rotationWrapperStyle = rotationStageStyle
               )}
               {showCanvasOverlay && (
                 <FertilityChartCanvasOverlay
-  key={`canvas-layout-${isFullScreen ? 'fs' : 'normal'}-${forceLandscape ? 'forced' : 'free'}-${applyRotation ? 'rotated' : 'flat'}-${orientation}`}
   chartWidth={chartWidth}
   chartHeight={chartHeight}
   scrollableContentHeight={scrollableContentHeight}

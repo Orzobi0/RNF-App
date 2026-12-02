@@ -290,3 +290,48 @@ Para recoger evidencia de la APK ya instalada, sin poder entrar en Termómetro:
 4. Anotar hora de «Consultando vinculación…», primer arranque/retorno, APK exacta, Android/WebView, si el sistema tenía Bluetooth activo y los permisos visibles; no cambiarlos durante la captura. Adjuntar captura de la pantalla y secuencia temporal. Ocultar UID, correo, direcciones BLE, tokens y datos de salud antes de compartir registros.
 
 Logcat permite recoger registros nativos sin abrir la pantalla de diagnóstico, pero no garantiza que todos los campos del snapshot BLE estén registrados. Si no hay eventos suficientes, conservar esa evidencia antes de ampliar instrumentación. La consulta nativa existente `getReceptionState(diagnosticOnly: true)` es de solo lectura y exige la cuenta autenticada; no sustituirla por llamadas de escaneo/reconexión ni por su variante sin `diagnosticOnly`, que sí puede comprobar vencimientos. La causa queda abierta; las observaciones actuales no justifican tocar GATT, permisos, tiempos ni recuperación.
+
+
+## AND-05C: geometría y estabilidad de la gráfica
+
+Implementación local sobre `nov26` (2/12/2026), relacionada con AND-05A/AND-05B. **Pendiente de ejecutar pruebas y validar físicamente.** Se conservan los cambios locales ajenos. El usuario confirmó en una APK intermedia que la leyenda izquierda vuelve a verse al girar, pero observó ajustes visibles al entrar y durante el giro. Las correcciones posteriores de fluidez aún no tienen comprobación en APK. Codex no ejecutó baterías, builds, sync, compilación Android ni despliegues.
+
+### Bloque 1: superficie útil, leyendas y giro
+
+Diagnóstico de código: ChartPage pasaba el `visualViewport` completo al escenario rotado, mientras MainLayout reservaba el inset superior Android y mantenía `status-bar-surface` sobre el contenido. El escenario girado no descontaba esos límites; la protección extra de leyendas era exclusiva de iOS. Los HUD/overlays se posicionaban además con `env` sobre el viewport, ignorando los valores Capacitor. Otro problema independiente era reconstruir `scrollLeft=0` mediante un ancla fraccionaria de día al cambiar el ancho: podía ocultar parte de la leyenda aunque el área segura fuese correcta.
+
+Ahora una sonda mide el rectángulo real del layout. En fullscreen su CSS elige `var(--safe-area-inset-*, env(...))` una sola vez, antes de rotar; un cero nativo es autoritativo. En vertical se mide el contenido del layout, que ya reserva barra superior y navegación inferior. MainLayout acota la altura solo en la página de gráfica para evitar que un porcentaje dependa de la altura del propio dibujo. Gráfica, HUD, etiqueta de ciclo, cajón y overlays de interpretación usan las mismas dimensiones/origen; los portales reciben coordenadas de pantalla de esa superficie. No cambia el padding de diseño de las leyendas ni se convierte la izquierda en sticky. Se conserva explícitamente el origen cero, el ancla de día y el scroll vertical.
+
+Ajuste posterior a la prueba del usuario: se retiran los resize sintéticos encadenados, la entrada a 0° seguida de 90° por frames y la key que remontaba Canvas al girar. Rotación y dimensiones definitivas se aplican juntas; `useFertilityChart` mide antes del repintado cuando cambia la superficie. No inicializa el scroll con los antiguos tamaños de respaldo si la primera medida todavía no existe. ViewportHeightFix inicializa `--app-vh` antes del repintado y conserva sus eventos reales, sin los repasos temporizados de 50/250 ms. La transición es directa al estado geométrico final, sin animar ángulos intermedios que recorten el contenido.
+
+### Bloque 2: retención de geometría durante edición
+
+Diagnóstico de código: teclado/foco/scroll-lock podían cambiar `visualViewport`, `--app-vh` y el contenedor. ResizeObserver recalculaba entonces ancho/alto/escala y el anclaje de scroll con esas medidas provisionales; restaurar después el scroll no impedía los cambios visibles intermedios.
+
+`useChartSurfaceGeometry` mantiene un rectángulo en píxeles desde antes de autofocus: la superficie visible siempre usa la última medida aceptada y la sonda sigue observando el layout. El conjunto de estados de editores, formulario completo, confirmaciones bajo sus editores, calculadoras y overlays mantiene la retención durante los encadenamientos. Al cerrar, exige recuperación del viewport de layout y visual (incluido origen), foco fuera de campos, ausencia del scroll-lock Radix y dos medidas coincidentes en frames consecutivos. No hay un plazo arbitrario para soltarla. Los cambios de anchura, orientación de pantalla o ventana exterior permiten aceptar una geometría realmente nueva.
+
+Los editores conservan sus propios listeners y adaptación al teclado, autofocus, historial y comportamiento de Atrás. ResizeObserver continúa activo y mide la superficie estable. No se congelan registros, interpretación ni límites térmicos; la actualización de datos sigue pudiendo ampliar la escala. El hit-testing y los controles manuales usan la orientación efectiva de la gráfica, evitando deducir otro giro por la proporción temporal del teclado.
+
+### Pruebas preparadas, sin ejecutar
+
+```powershell
+node scripts/chart-geometry-browser.test.mjs
+node scripts/chart-scroll-browser.test.mjs
+node --test scripts/android-layout.test.mjs scripts/android-back-editors.test.mjs
+```
+
+La nueva prueba usa ChartPage, MainLayout, FertilityChart, los cuatro editores y DataEntryForm reales; solo sustituye cuenta, ciclos y servicios externos por datos sintéticos. Compila JSX/CSS actuales en memoria al ejecutarla, sin Firebase, servidor ni escritura de un build. Usa la instalación de Playwright existente (`PLAYWRIGHT_MODULE` permite indicar otra) y Edge; `CHART_BROWSER_CHANNEL` permite otro canal Chromium instalado. La prueba antigua requiere CSS en `dist-staging/assets` de la revisión correspondiente.
+
+Cobertura preparada: primer frame visible y giro desde inicio/medio/final de 90 días; origen cero; HUD dentro del rectángulo útil; Canvas frente a matriz SVG; selección real del día con coordenadas de pantalla; geometría/escala horizontal y ambos scrolls durante apertura, permanencia, cierre y recuperación tardía de IME; guardar, cancelar, confirmación de descarte, seguir editando, Atrás, mediciones anidadas y paso al formulario completo; actualización de escala térmica y cambio real de ventana durante un editor. Casos de insets Android no nulos, ceros que prevalecen sobre env, viewport reducido previamente por espacio nativo y fallback Safari simulado.
+
+Comprobaciones realizadas por Codex: parsing de los archivos fuente modificados, sintaxis de scripts y formato del diff. Esto **no acredita** ejecución de las regresiones ni fluidez de renderizado.
+
+### Matriz física pendiente y límites
+
+- APK Android: WebView con insets CSS y uno con espacio reservado nativamente; gestos y tres botones; pantalla inicial y varios giros desde inicio/medio/final. Registrar cualquier frame con leyenda cortada, salto, escala provisional o día cambiado.
+- iPhone/Safari/PWA: notch y safe-area, giro visual manual, horizontal físico y entrada/salida automática existente; repetir ediciones en vertical y fullscreen. La sustitución de env y user-agent en Chromium no constituye una prueba de Safari.
+- Abrir cada editor con teclado y sin él; subeditor de temperatura, guardar/cancelar, error de guardado, confirmación, Atrás con teclado abierto y formulario completo. Comprobar la gráfica mientras permanece detrás, no solo al final. Verificar selección de puntos, drag de línea base/manual y overlays en los bordes.
+- Girar físicamente o entrar en multiventana durante un editor con IME activo; comprobar la geometría nueva y la recuperación al cerrar teclado/editor. La web no tiene un indicador IME universal: se distingue mediante señales de ventana/orientación y recuperación a la medida anterior. Si Safari cambia permanentemente sus barras mientras cierra el teclado, la retención conservadora puede durar hasta recuperar esa medida o detectar un cambio real de ventana; comprobarlo expresamente, sin sustituir la espera por temporizadores.
+- Comparar orden de foco y desbloqueo Radix en APK real, fuentes grandes y pantallas pequeñas. El navegador simula eventos IME y reserva nativa; no prueba el plugin App, el teclado del sistema, el rendimiento del hardware ni el compositor Android.
+
+Se mantienen pendientes AND-05/05B y la matriz AND-07. No se han modificado RNF, persistencia, Firebase, BLE ni exportación PDF.

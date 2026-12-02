@@ -71,6 +71,12 @@ try {
   await page.evaluate(()=>window.configureChart({visibleDays:60}));await settle();s=await state();assert.ok(s.left>=0&&s.left<=s.max,'full cycle fits within valid bounds');
   await page.evaluate(()=>window.configureChart({visibleDays:5}));await settle();assert.ok(Math.abs((await state()).anchor-6)<0.06,'return from all-days view restores previous day');checks++;
   await page.evaluate(()=>window.configureChart({cycleId:'archived',initialScrollIndex:30}));await settle();s=await state();assert.ok(Math.abs(s.left-Math.min(s.max,s.width/5*30))<1,'archived cycle initializes');checks++;
+  // Zero is the content origin (including the legend), not a fractional day.
+  await page.evaluate(()=>{const {node}=window.chartTest();node.scrollLeft=0;node.dispatchEvent(new Event('scroll'));});await settle();
+  for(const rotated of [true,false,true,false]){
+   await page.evaluate(rotated=>window.configureChart({isFullScreen:rotated,forceLandscape:rotated,visibleDays:rotated?10:5}),rotated);await settle();
+   assert.equal((await state()).left,0,'rotation from origin keeps complete left legend');checks++;
+  }
   await seek(34);await page.evaluate(()=>window.shortenChart());await settle();s=await state();assert.ok(s.left>=0&&s.left<=s.max,'data shrink clamps to valid bounds');checks++;
   assert.deepEqual(errors,[]);await page.close();
  }
