@@ -34,7 +34,11 @@ window.changeSyntheticTemperature = () => save({...cycle.data[40],temperature_ra
  measurements:[{...cycle.data[40].measurements[0],temperature:38.2}]});
 const subscribe = fn => {listeners.add(fn);return ()=>listeners.delete(fn);};
 let preferences = PREFERENCE_DEFAULTS;
-const auth={user:null,savePreferences:async patch=>{ preferences=normalizeStoredPreferences({...preferences,...patch}); emit(); }};
+window.failPreferenceSave = false;
+window.syntheticPreferences = () => preferences;
+window.setSyntheticTemperatures = visible => {cycle = {...cycle, data: visible ? rows : rows.map(row => ({...row,
+ temperature_raw:null,temperature_chart:null,temperature_corrected:null,measurements:[]}))};emit();};
+const auth={user:null,savePreferences:async patch=>{ if(window.failPreferenceSave)throw new Error('Synthetic save failure'); preferences=normalizeStoredPreferences({...preferences,...patch}); emit(); }};
 export const useAuth = () => ({...auth,preferences:useSyncExternalStore(subscribe,()=>preferences)});
 export const useThermometerMetadata = () => ({devices:{}});
 export const saveUserMetricsSnapshot = async () => {};
@@ -92,7 +96,7 @@ const bundle = await build({
       export const SystemBars={setStyle:async()=>{}}; export const SystemBarsStyle={Light:'LIGHT'};` }));
     b.onLoad({filter: /[\\/]FertilityChart\.jsx$/}, () => ({loader:'jsx',resolveDir:path.dirname(chartPath),
       contents:chartSource.replace('const scrollPositionRef = useRef(null);', `const scrollPositionRef = useRef(null);
-        window.chartTest=()=>({node:chartRef.current,dimensions,getX,getY,tempMin,tempMax,allDataPoints,isScrolling,activeIndex,renderModel});`)}));
+        window.chartTest=()=>({node:chartRef.current,dimensions,getX,getY,tempMin,tempMax,allDataPoints,isScrolling,activeIndex,renderModel,interpretationSegments,showInterpretation});`)}));
   }}],
 });
 // Compile current CSS in memory so a stale dist cannot mask a regression.
@@ -229,23 +233,56 @@ try {
         await page.getByRole('button',{name:'Cancelar',exact:true}).click(); await frames(page,24);
         assert.equal((await metrics()).draws,before.draws,'cancel never redraws static Canvas'); checks++;
         await openCustomization();
+        const savedPreset = await page.evaluate(()=>window.syntheticPreferences().chartDisplay.preset);
+        const savedLabel = {standard:'Estándar',balanced:'Equilibrada',mucus:'Moco cervical',mucusTemperature:'Moco + temperatura'}[savedPreset];
+        assert.equal(await page.getByRole('button',{name:new RegExp('^'+savedLabel.replace('+','\\+'))}).getAttribute('aria-pressed'),'true','reopening restores saved draft');checks++;
         await page.getByRole('button',{name:new RegExp('^'+label.replace('+','\\+'))}).click();
+        await page.evaluate(()=>{window.failPreferenceSave=true;});
+        await page.getByRole('button',{name:'Aplicar',exact:true}).click();await frames(page);
+        assert.equal(await page.getByRole('alert').innerText(),'No se pudo guardar. Inténtalo de nuevo.');checks++;
+        assert.equal(await page.evaluate(()=>window.syntheticPreferences().chartDisplay.preset),savedPreset);checks++;
+        assert.equal(await page.evaluate(()=>window.chartTest().renderModel.displayConfig?.preset??'standard'),savedPreset);checks++;
+        await page.evaluate(()=>{window.failPreferenceSave=false;});
         await page.getByRole('button',{name:'Aplicar',exact:true}).click(); await frames(page,24);
         const state=await page.evaluate(index=>{
           const {node,getX,renderModel}=window.chartTest();
           return {mode:renderModel.thermalMode,preset:renderModel.displayConfig?.preset??'standard',visible:getX(index)>=node.scrollLeft&&getX(index)<=node.scrollLeft+node.clientWidth};
         },index);
         assert.equal(state.mode,thermalMode);assert.equal(state.preset,preset);assert.ok(state.visible,'consulted day stays visible');checks+=3;
+        const indicator=page.getByRole('img',{name:'Este ciclo contiene temperaturas ocultas en esta vista'});
+        assert.equal(await indicator.count(),thermalMode==='hidden'?1:0);checks++;
+        if(thermalMode==='hidden') {
+          await page.evaluate(()=>window.setSyntheticTemperatures(false));await frames(page);
+          assert.equal(await indicator.count(),0);checks++;
+          await page.evaluate(()=>window.setSyntheticTemperatures(true));await frames(page);
+          assert.equal(await indicator.count(),1);checks++;
+        }
+        const toggleInterpretation = async () => {
+          const button=page.getByRole('button',{name:'Mostrar u ocultar interpretación',exact:true});
+          if(!await button.isVisible()){await page.getByRole('button',{name:'Opciones rápidas de visualización',exact:true}).click();await frames(page);}
+          await button.click();await frames(page);
+        };
+        const beforeToggle=await snapshot();
+        await toggleInterpretation();
+        assert.equal(await page.evaluate(()=>window.chartTest().showInterpretation),true);checks++;
+        assert.deepEqual(await snapshot(),beforeToggle,'interpretation does not move rows or scroll');checks++;
+        await toggleInterpretation();
+        assert.equal(await page.evaluate(()=>window.chartTest().showInterpretation),false);checks++;
+        assert.deepEqual(await snapshot(),beforeToggle,'turning interpretation off retains geometry');checks++;
         if(thermalMode!=='curve') {
-          await page.getByRole('button',{name:'Ajustes',exact:true}).click();await frames(page);
-          await page.getByRole('button',{name:'Consultar interpretación con curva',exact:true}).click();await frames(page);
+          const baselineButton=page.getByRole('button',{name:'Mostrar u ocultar línea base',exact:true});
+          if(!await baselineButton.isVisible()){await page.getByRole('button',{name:'Opciones rápidas de visualización',exact:true}).click();await frames(page);}
+          await baselineButton.click();await frames(page);
           await page.getByRole('button',{name:'Mostrar curva temporalmente',exact:true}).click();await frames(page,24);
           assert.equal(await page.evaluate(()=>window.chartTest().renderModel.thermalMode),'curve');checks++;
+          assert.equal(await page.evaluate(()=>window.syntheticPreferences().chartDisplay.preset),preset);checks++;
+          assert.equal(await indicator.count(),0);checks++;
           await page.getByRole('button',{name:'Ajustes',exact:true}).click();await frames(page);
           await page.getByRole('button',{name:'Volver a mi vista guardada',exact:true}).click();await frames(page,24);
           assert.equal(await page.evaluate(()=>window.chartTest().renderModel.thermalMode),thermalMode);checks++;
         }
       }
+      assert.deepEqual(errors,[]);
       await page.close();
       continue;
     }

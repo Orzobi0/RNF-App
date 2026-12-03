@@ -1,3 +1,4 @@
+import HiddenTemperatureIndicator, { hasHiddenTemperatures } from '@/components/chartElements/HiddenTemperatureIndicator';
 import ChartCustomizationSheet, { ChartDisplaySheetFrame } from '@/components/chartElements/ChartCustomizationSheet';
 import { getChartVisibleDays, normalizeChartDisplayConfig } from '@/chart/core/chartDisplayConfig';
 import ObservationsQuickEditSheet from '@/components/ObservationsQuickEditSheet';
@@ -857,6 +858,8 @@ useEffect(() => {
   const hasManualTemperatureRiseOverride = temperatureRiseOverride.mode === 'manual';
   const hasIgnoredTemperatureRiseOverride = temperatureRiseOverride.mode === 'ignored';
   const hasManualFertileStartOverride = fertileStartOverride.mode === 'manual';
+  const showHiddenTemperatures = useMemo(() => hasHiddenTemperatures(displayConfig.thermalMode, mergedData), [displayConfig.thermalMode, mergedData]);
+
   const interpretationProcessedData = useMemo(() => {
     const peakStatuses = computePeakStatuses(mergedData);
     return prepareChartData(mergedData, peakStatuses);
@@ -1433,15 +1436,14 @@ const rotatedDrawerStyle = applyRotation
                 onClick={() => { setCustomizationOpen(true); setSettingsOpen(false); }}>
                 Personalizar gráfica
               </button>
-              {(!hasThermalCurve || temporaryCurve) && (
+              {temporaryCurve && (
                 <button type="button" className="w-full rounded-2xl border border-rose-100 p-4 text-left text-sm text-[#704554]"
                   disabled={temperatureRiseEditing || fertileStartEditing}
                   onClick={() => {
                     setSettingsOpen(false);
-                    if (temporaryCurve) { setTemporaryCurve(false); setShowManualBaseline(false); setShowInterpretation(false); }
-                    else requestCurveAction(() => setShowInterpretation(true));
+                    setTemporaryCurve(false); setShowManualBaseline(false); setShowInterpretation(false);
                   }}>
-                  {temporaryCurve ? 'Volver a mi vista guardada' : 'Consultar interpretación con curva'}
+                  Volver a mi vista guardada
                 </button>
               )}
                             <button
@@ -2026,7 +2028,6 @@ const rotatedDrawerStyle = applyRotation
     setPhaseEducationOverlay(null);
   }, []);
   const toggleInterpretation = () => {
-    if (!hasThermalCurve) { setCurveRequest(() => () => setShowInterpretation(true)); return; }
     setShowInterpretation((current) => {
       const next = !current;
       if (!next) {
@@ -2037,11 +2038,11 @@ const rotatedDrawerStyle = applyRotation
     });
   };
   useEffect(() => {
-    if ((!showInterpretation || !hasThermalCurve) && (phaseOverlay || phaseEducationOverlay)) {
+    if (!showInterpretation && (phaseOverlay || phaseEducationOverlay)) {
       setPhaseOverlay(null);
       setPhaseEducationOverlay(null);
     }
-  }, [phaseEducationOverlay, phaseOverlay, showInterpretation, hasThermalCurve]);
+  }, [phaseEducationOverlay, phaseOverlay, showInterpretation]);
   useEffect(() => {
     if (!phaseOverlay) return undefined;
 
@@ -2593,6 +2594,7 @@ const isManualFertile =
           {chartCycleLabel}
         </div>
 
+        {showHiddenTemperatures && <HiddenTemperatureIndicator />}
         {cyclePostpartumMode && (
           <span
             className="inline-flex items-center justify-center rounded-full border border-rose-200 bg-rose-50/90 p-1.5 text-rose-600 backdrop-blur-sm"
@@ -2619,6 +2621,7 @@ const isManualFertile =
     {chartCycleLabel}
   </div>
 
+  {showHiddenTemperatures && <HiddenTemperatureIndicator />}
   {cyclePostpartumMode && (
     <span
       className="inline-flex items-center justify-center rounded-full border border-rose-200 bg-rose-50/90 p-1.5 text-rose-600 backdrop-blur-sm"
@@ -2638,7 +2641,7 @@ const isManualFertile =
           isLandscapeFullscreen={isLandscapeFullscreen}
           showBackToCycleRecords={showBackToCycleRecords}
           targetCycleId={targetCycle.id}
-          showInterpretation={hasThermalCurve && showInterpretation}
+          showInterpretation={showInterpretation}
           showManualBaseline={hasThermalCurve && showManualBaseline}
           onToggleInterpretation={handleInterpretationClick}
           onToggleManualBaseline={() => requestCurveAction(() => setShowManualBaseline((prev) => hasThermalCurve ? !prev : true))}
@@ -2662,7 +2665,7 @@ const isManualFertile =
           cycleId={targetCycle.id}
           initialScrollIndex={scrollStart}
           visibleDays={visibleDays}
-          showInterpretation={hasThermalCurve && showInterpretation}
+          showInterpretation={showInterpretation}
           showManualBaseline={showManualBaseline}
           reduceMotion={true}
           forceLandscape={forceLandscape}

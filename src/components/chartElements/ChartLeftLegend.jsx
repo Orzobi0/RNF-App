@@ -9,6 +9,7 @@ import { getChartTheme } from '@/components/chartElements/chartTheme';
 const ChartLeftLegend = ({
   rows: sharedRows,
   thermalMode = 'curve',
+  showInterpretation = false,
   padding,
   chartHeight,
   tempMin,
@@ -59,6 +60,7 @@ const ChartLeftLegend = ({
   const rows = sharedRows ?? computeRowsLayout({ graphBottomY, rowsZoneHeight, textRowHeight, isFullScreen, showRelationsRow, exportMode, bottomRowsResponsiveFontSize });
   const symbolRectSize = responsiveFontSize(isFullScreen ? 1.8 : 2.1);
   const legendRows = [
+    ...(showInterpretation && rows.blocks?.interpretation ? [{ label: 'Fase', y: rows.blocks.interpretation.center, color: rowTextColor, baseline: 'middle' }] : []),
     ...(rows.temperatureRowY != null ? [{ label: 'Temp.', y: rows.temperatureRowY, color: CHART_ROW_SURFACES.temperature.color, baseline: 'middle' }] : []),
     { label: 'Fecha', y: rows.dateRowY, color: rowTextColor, baseline: 'alphabetic' },
     { label: 'Día', y: rows.cycleDayRowY, color: rowTextColor, baseline: 'alphabetic' },
@@ -123,6 +125,8 @@ const ChartLeftLegend = ({
 
       
 
+      {rows.blocks?.interpretation && <rect x={0} y={rows.blocks.interpretation.top} width={padding.left}
+        height={rows.blocks.interpretation.height} fill={theme.palette.chartSoftBackground} />}
       {rows.personalized && Object.entries(CHART_ROW_SURFACES).map(([key, surface]) => rows.blocks[key] && (
         <rect key={key} x={0} y={rows.blocks[key].top} width={padding.left} height={rows.blocks[key].height} fill={surface.fill} />
       ))}

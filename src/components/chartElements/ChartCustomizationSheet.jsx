@@ -54,7 +54,7 @@ export default function ChartCustomizationSheet({ value, onApply, onClose, ...su
   const apply = async () => {
     if (busy) return;
     setBusy(true); setError('');
-    try { await onApply(normalizeChartDisplayConfig(draft)); }
+    try { await onApply(normalizeChartDisplayConfig({ ...draft, thermalMode: CHART_PRESETS[draft.preset].thermalMode })); }
     catch { setError('No se pudo guardar. Inténtalo de nuevo.'); setBusy(false); }
   };
   return (
@@ -77,18 +77,8 @@ export default function ChartCustomizationSheet({ value, onApply, onClose, ...su
           </button>
         ))}
       </div>
-      <section className="mt-4 border-t border-[#f1e3e8] pt-3.5">
-        <h3 className="mb-1 text-[15px] font-semibold">Temperatura</h3>
-        <div className="flex gap-[3px] rounded-xl border border-[#e5d3db] bg-[#fcf7f9] p-[3px]" role="group" aria-label="Presentación de temperatura">
-          {[['curve', 'Gráfica'], ['numeric', 'Solo valor'], ['hidden', 'Oculta']].map(([mode, label]) => (
-            <button type="button" key={mode} disabled={busy} aria-pressed={draft.thermalMode === mode}
-              onClick={() => setDraft(previous => ({ ...previous, thermalMode: mode }))}
-              className={`flex-1 rounded-[9px] px-[3px] py-2 text-xs ${draft.thermalMode === mode ? 'bg-white font-semibold text-[#863b56] shadow-sm' : 'text-[#704554]'}`}>{label}</button>
-          ))}
-        </div>
-        <p className="my-2 text-xs text-[#866d79]">Cambia únicamente la presentación. Tus mediciones se conservan.</p>
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      </section>
+      <p className="mt-3 text-xs text-[#866d79]">Cambia únicamente la presentación. Tus mediciones se conservan.</p>
+      {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
     </ChartDisplaySheetFrame>
   );
 }

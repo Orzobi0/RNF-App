@@ -1,3 +1,5 @@
+import ChartPhaseStrip from '@/chart/renderers/ChartPhaseStrip';
+import { getDayRangeBounds } from '@/chart/core/chartDisplayGeometry';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { resolveDisplayScroll } from '@/chart/core/resolveDisplayScroll';
 import { Capacitor } from '@capacitor/core';
@@ -301,7 +303,8 @@ useEffect(() => {
   });
   const hasThermalCurve = renderModel.thermalMode === 'curve';
   const manualModeEnabled = hasThermalCurve && (showManualBaseline || temperatureRiseEditMode);
-  const effectiveShowInterpretation = hasThermalCurve && showInterpretation;
+  const effectiveShowInterpretation = showInterpretation;
+  const phaseStrip = renderModel.rows.blocks?.interpretation ?? null;
   const interpretationLayerOpacity = temperatureRiseEditMode || fertileStartEditMode ? 0.38 : 1;
   const manualEligiblePoints = useMemo(
     () => allDataPoints.filter((point, index) => isPointEligibleForManualMode(point, index)),
@@ -1090,6 +1093,7 @@ if (isRotated) {
 
   const getSegmentBounds = useCallback(
     (startIdx, endIdx, { inclusiveEnd = true } = {}) => {
+      if (renderModel.rows.personalized) return getDayRangeBounds(renderModel.days, startIdx, endIdx, inclusiveEnd);
       if (!Number.isFinite(startIdx) || !Number.isFinite(endIdx)) return null;
       if (allDataPoints.length === 0) return null;
 
@@ -1135,6 +1139,7 @@ if (isRotated) {
       chartWidth,
       getDayLeftEdge,
       getDayRightEdge,
+      renderModel,
       padding.left,
       padding.right,
     ]
@@ -1414,9 +1419,6 @@ source: status === 'absolute' ? 'absolute' : estimatedSource,
   const interpretationSegments = useMemo(() => {
     if (
       !effectiveShowInterpretation ||
-      chartAreaHeight <= 0 ||
-      interpretationBandTop == null ||
-      interpretationBandHeight <= 0 ||
       allDataPoints.length === 0
     ) {
       return [];
@@ -1762,9 +1764,6 @@ if (
     return segments;
   }, [
     effectiveShowInterpretation,
-    chartAreaHeight,
-    interpretationBandTop,
-    interpretationBandHeight,
     allDataPoints.length,
     fertileStartFinalIndex,
     fertilityStart,
@@ -1850,10 +1849,28 @@ if (
     }
     return 'hsl(var(--foreground))';
   };
+  const activatePhaseSegment = (segment, event) => {
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+    clearActivePoint();
+    onShowPhaseInfo?.({
+      phase: segment.phase,
+      status: segment.status,
+      source: segment.source ?? null,
+      reasons: segment.reasons,
+      message: segment.message,
+      startIndex: segment.startIndex,
+      endIndex: segment.endIndex,
+      limitIndex: phaseInfoLimitIndex,
+      displayLabel: segment.displayLabel ?? null,
+      warnings: segment.warnings ?? segment.reasons?.warnings ?? [],
+      label: segment.displayLabel ?? segment.message ?? null,
+    });
+  };
   const phaseTextShadow = '0 1px 1px var(--phase-text-shadow, rgba(15, 23, 42, 0.2))';
 
   const temperatureRiseHighlightPath = useMemo(() => {
-    if (!effectiveShowInterpretation || !ovulationDetails?.confirmed) return null;
+    if (!hasThermalCurve || !effectiveShowInterpretation || !ovulationDetails?.confirmed) return null;
     const indices = Array.isArray(ovulationDetails?.highSequenceIndices)
       ? ovulationDetails.highSequenceIndices
       : [];
@@ -1877,6 +1894,7 @@ if (
       .join(' ');
   }, [
     effectiveShowInterpretation,
+    hasThermalCurve,
     ovulationDetails,
     allDataPoints,
     validDataMap,
@@ -2114,6 +2132,7 @@ const rotationWrapperStyle = rotationStageStyle
                   <ChartLeftLegend
                     rows={renderModel.rows}
                     thermalMode={renderModel.thermalMode}
+                    showInterpretation={effectiveShowInterpretation}
                     padding={padding}
                     chartHeight={scrollableContentHeight} 
                     tempMin={tempMin}
@@ -2146,9 +2165,9 @@ const rotationWrapperStyle = rotationStageStyle
   getX={getX}
   getY={getY}
   responsiveFontSize={responsiveFontSize}
-  showInterpretation={effectiveShowInterpretation}
+  showInterpretation={hasThermalCurve && effectiveShowInterpretation}
   interpretationOpacity={interpretationLayerOpacity}
-  interpretationSegments={interpretationSegments}
+  interpretationSegments={hasThermalCurve ? interpretationSegments : undefined}
   shouldRenderBaseline={shouldRenderBaseline}
   baselineY={baselineY}
   baselineStartX={baselineStartX}
@@ -2281,7 +2300,10 @@ const rotationWrapperStyle = rotationStageStyle
             />
           )}
 
-          {effectiveShowInterpretation &&
+          {phaseStrip && <ChartPhaseStrip block={phaseStrip} chartRef={chartRef} chartWidth={chartWidth}
+            padding={padding} segments={interpretationSegments} active={effectiveShowInterpretation}
+            getColor={getSegmentTextColor} getShortLabel={getShortSegmentLabel} onActivate={activatePhaseSegment} />}
+          {hasThermalCurve && effectiveShowInterpretation &&
             interpretationSegments.length > 0 &&
             interpretationBandTop != null &&
             interpretationBandHeight > 0 && (
@@ -2307,31 +2329,7 @@ const rotationWrapperStyle = rotationStageStyle
                     Math.min(PHASE_RAIL_HITBOX_HEIGHT, rectY + rectHeight - railHitboxY)
                   );
                   const railColors = getSegmentRailColors(segment);
-                  const handleActivate = (event) => {
-                    if (typeof event?.preventDefault === 'function') {
-                      event.preventDefault();
-                    }
-                    if (typeof event?.stopPropagation === 'function') {
-                      event.stopPropagation();
-                    }
-                    clearActivePoint();
-
-                  if (typeof onShowPhaseInfo === 'function') {
-                    onShowPhaseInfo({
-                      phase: segment.phase,
-                      status: segment.status,
-                      source: segment.source ?? null,
-                      reasons: segment.reasons,
-                      message: segment.message,
-                      startIndex: segment.startIndex,
-                      endIndex: segment.endIndex,
-                      limitIndex: phaseInfoLimitIndex,
-                      displayLabel: segment.displayLabel ?? null,
-                      warnings: segment.warnings ?? segment.reasons?.warnings ?? [],
-                      label: segment.displayLabel ?? segment.message ?? null,
-                    });
-                  }
-                  };
+                  const handleActivate = event => activatePhaseSegment(segment, event);
                   const handleKeyDown = (event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();

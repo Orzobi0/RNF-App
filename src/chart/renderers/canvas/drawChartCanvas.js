@@ -245,6 +245,7 @@ export function drawChartCanvas({
   ctx.clip();
   drawTemperatureGrid({
     ctx,
+    dayBounds: renderModel?.rows?.personalized ? renderModel.days : null,
     theme,
     snap,
     chartWidth,

@@ -13,7 +13,8 @@ export function computePersonalizedLayout(legacy, config, { dataPointCount, visi
   const lineHeight = fontSize * 1.35;
   const compactHeight = Math.max(22, lineHeight + 6);
   const temperatureHeight = config.thermalMode === 'numeric' ? Math.max(32, compactHeight) : 0;
-  const headerHeight = temperatureHeight + compactHeight * 2 + 36;
+  const interpretationHeight = config.thermalMode === 'curve' ? 0 : 34;
+  const headerHeight = interpretationHeight + temperatureHeight + compactHeight * 2 + 36;
   const usefulHeight = Math.max(0, legacy.viewportHeight - padding.top);
   const curveHeight = config.thermalMode === 'curve' ? Math.max(160, usefulHeight * (config.curveRatio ?? 0.4)) : 0;
   const graphBottomY = padding.top + curveHeight;
@@ -25,6 +26,7 @@ export function computePersonalizedLayout(legacy, config, { dataPointCount, visi
     blocks[name] = { top: cursor, height, center: cursor + height / 2, bottom: cursor + height };
     cursor += height;
   };
+  if (interpretationHeight) add('interpretation', interpretationHeight);
   if (temperatureHeight) add('temperature', temperatureHeight);
   add('date', compactHeight);
   add('cycleDay', compactHeight);

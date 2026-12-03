@@ -1,5 +1,6 @@
 export const drawTemperatureGrid = ({
   ctx,
+  dayBounds = null,
   theme,
   snap,
   chartWidth,
@@ -36,7 +37,7 @@ export const drawTemperatureGrid = ({
   });
 
   for (let index = visibleStartIndex; index <= visibleEndIndex; index += 1) {
-    const x = xs[index];
+    const x = dayBounds ? dayBounds[index]?.left : xs[index];
     if (!Number.isFinite(x) || !points[index]) continue;
     const snappedX = snap(x);
     ctx.beginPath();

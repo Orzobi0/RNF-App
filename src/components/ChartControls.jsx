@@ -141,8 +141,8 @@ const bottomGroupLayout = isLandscapeFullscreen ? 'gap-1.5' : 'gap-2';
   });
 };
 
-  const handleQuickInterpretation = () => {
-  onToggleInterpretation();
+  const handleQuickInterpretation = (event) => {
+  onToggleInterpretation(event);
   setIsQuickPanelOpen(true);
 };
 

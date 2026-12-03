@@ -11,6 +11,8 @@ import { resolveDisplayScroll } from '../src/chart/core/resolveDisplayScroll.js'
 import * as canvasUtils from '../src/chart/renderers/canvas/canvasUtils.js';
 import * as symbols from '../src/config/fertilitySymbols.js';
 import { normalizeTemp } from '../src/chart/core/temperatureUtils.js';
+import { getDayRangeBounds, fitPhaseLabel } from '../src/chart/core/chartDisplayGeometry.js';
+import { drawTemperatureGrid } from '../src/chart/renderers/canvas/drawTemperatureGrid.js';
 
 const { computeChartLayout, computeRowsLayout } = await loadFrontend('src/chart/core/computeChartLayout.js', { ...config, computePersonalizedLayout }, ['computeChartLayout', 'computeRowsLayout']);
 const { buildChartRenderModel } = await loadFrontend('src/chart/core/buildChartRenderModel.js', { ...dateFns, normalizeTemp }, ['buildChartRenderModel']);
@@ -117,6 +119,11 @@ test('SVG legend consumes shared row centers and omits thermal ticks outside cur
     assert.equal(labels.find(t => t.props.children[0] === 'Obs.').props.y, layout.rows.observationsRowY);
     assert.equal(labels.some(t => t.props.children[0] === '36.5'), thermalMode === 'curve');
     assert.equal(labels.some(t => t.props.children[0] === 'Temp.'), thermalMode === 'numeric');
+    assert.ok(!labels.some(t => t.props.children[0] === 'Fase'));
+    const active = texts(ChartLeftLegend({ ...layout, rows: layout.rows, thermalMode, showInterpretation: true, tempMin: 36.1, tempMax: 37.5, tempRange: 1.4, reduceMotion: true }));
+    const phase = active.find(t => t.props.children[0] === 'Fase');
+    assert.equal(Boolean(phase), thermalMode !== 'curve');
+    if (phase) assert.equal(phase.props.y, layout.rows.blocks.interpretation.center);
   }
 });
 
@@ -187,7 +194,7 @@ test('confirmed view change keeps a consulted visible day; ordinary editor/resiz
   assert.equal(resolveDisplayScroll({ ...args, consultedIndex: null }), 350);
 });
 
-test('sheet draft is isolated: choosing cards/modes makes no apply call, cancellation discards it', async () => {
+test('sheet draft is isolated: choosing cards makes no apply call, cancellation discards it', async () => {
   const h = hooks();
   const calls = [];
   const { ChartCustomizationSheet } = await loadFrontend('src/components/chartElements/ChartCustomizationSheet.jsx', {
@@ -199,21 +206,82 @@ test('sheet draft is isolated: choosing cards/modes makes no apply call, cancell
   let tree = render();
   buttons(tree).find(b => b.props.children[1] === 'Moco cervical').props.onClick();
   tree = render();
-  buttons(tree).find(b => b.props.children[0] === 'Solo valor').props.onClick();
-  tree = render();
+  assert.ok(!buttons(tree).some(b => ['Solo valor', 'Oculta', 'Gráfica'].includes(b.props.children[0])));
   assert.equal(calls.length, 0);
   assert.equal(value.preset, 'standard');
   buttons(tree).find(b => b.props.children[0] === 'Cancelar').props.onClick();
   assert.deepEqual(calls, ['close']);
   await buttons(tree).find(b => b.props.children[0] === 'Aplicar').props.onClick();
   assert.equal(calls[1].preset, 'mucus');
-  assert.equal(calls[1].thermalMode, 'numeric');
+  assert.equal(calls[1].thermalMode, 'hidden');
   assert.equal(calls.length, 2);
   h.cleanup();
 });
 
+test('noncurve phase strip always reserves 34 px before temperature/date, independent of interpretation', () => {
+  for (const preset of ['mucus', 'mucusTemperature']) {
+    const enabled = makeLayout(preset, { showInterpretation: true });
+    const disabled = makeLayout(preset, { showInterpretation: false });
+    assert.deepEqual(enabled.rows, disabled.rows);
+    const blocks = enabled.rows.blocks;
+    assert.equal(blocks.interpretation.height, 34);
+    assert.equal(blocks.interpretation.top, enabled.graphBottomY);
+    const keys = Object.keys(blocks);
+    assert.equal(keys[0], 'interpretation');
+    assert.equal(keys[1], preset === 'mucusTemperature' ? 'temperature' : 'date');
+    if (preset === 'mucusTemperature') assert.equal(keys[2], 'date');
+  }
+  assert.equal(makeLayout('balanced').rows.blocks.interpretation, undefined);
+});
+
+test('phase ranges use shared column boundaries including one day, exclusive ends and last day', () => {
+  const days = [{ left: 40, right: 100 }, { left: 100, right: 160 }, { left: 160, right: 220 }];
+  assert.deepEqual(getDayRangeBounds(days, 1, 1), { x: 100, width: 60 });
+  assert.deepEqual(getDayRangeBounds(days, 1, 2, false), { x: 100, width: 60 });
+  assert.deepEqual(getDayRangeBounds(days, 0, 3, false), { x: 40, width: 180 });
+  assert.deepEqual(getDayRangeBounds(days, 2, 2), { x: 160, width: 60 });
+  assert.equal(getDayRangeBounds(days, 1, 1, false), null);
+  assert.equal(getDayRangeBounds([], 0, 0), null);
+});
+
+test('narrow phase labels keep complete RNF wording or yield to their accessible explanation', () => {
+  const segment = { displayLabel: 'Infertilidad confirmada' };
+  const measure = text => text.length * 7;
+  assert.equal(fitPhaseLabel(segment, 'Infértil', 220, measure), segment.displayLabel);
+  assert.equal(fitPhaseLabel(segment, 'Infértil', 80, measure), 'Infértil');
+  assert.equal(fitPhaseLabel(segment, 'Infértil', 35, measure), '');
+});
+
+test('custom grid separates day bounds while standard retains its original grid coordinates', () => {
+  for (const personalized of [false, true]) {
+    drawingCalls.length = 0;
+    const days = [{ left: 40, right: 100 }, { left: 100, right: 160 }];
+    drawTemperatureGrid({ ctx: context, dayBounds: personalized ? days : null,
+      theme: { grid: {} }, snap: x => x, chartWidth: 170, padding: { left: 40, right: 10, top: 20 },
+      graphBottomY: 200, tempMin: 36, tempMax: 37, tempRange: 1, getY: t => t * 10,
+      points: days, xs: [70, 130], visibleStartIndex: 0, visibleEndIndex: 1 });
+    assert.deepEqual(drawingCalls.filter(c => c[0] === 'moveTo' && c[2] === 20).map(c => c[1]), personalized ? [40, 100] : [70, 130]);
+  }
+});
+
+test('hidden temperature indicator detects measurements without changing effective selection', async () => {
+  const { hasHiddenTemperatures } = await loadFrontend('src/components/chartElements/HiddenTemperatureIndicator.jsx',
+    { ...hooks().bindings, normalizeTemp }, ['hasHiddenTemperatures'], s => s.replace('export default function HiddenTemperatureIndicator', 'function HiddenTemperatureIndicator'));
+  for (const records of [[], [{}], [{ temperature_raw: null }], [{ measurements: [] }]]) {
+    assert.equal(hasHiddenTemperatures('hidden', records), false);
+  }
+  for (const record of [{ temperature_raw: 36.3 }, { temperature_corrected: 36.6 },
+    { displayTemperature: 36.4, ignored: true }, { temperature_chart: 36.5 },
+    { measurements: [{ temperature: 36.7, selected: false }] }]) {
+    const before = JSON.stringify(record);
+    assert.equal(hasHiddenTemperatures('hidden', [record]), true);
+    for (const mode of ['numeric', 'curve']) assert.equal(hasHiddenTemperatures(mode, [record]), false);
+    assert.equal(JSON.stringify(record), before);
+  }
+});
+
 test('modified JSX and JS parse without building the application', async () => {
-  for (const file of ['src/pages/ChartPage.jsx', 'src/components/FertilityChart.jsx', 'src/components/chartElements/ChartLeftLegend.jsx', 'src/hooks/useFertilityChart.js', 'src/components/chartElements/ChartTooltip.jsx']) {
+  for (const file of ['src/pages/ChartPage.jsx', 'src/components/FertilityChart.jsx', 'src/components/chartElements/ChartLeftLegend.jsx', 'src/hooks/useFertilityChart.js', 'src/components/chartElements/ChartTooltip.jsx', 'src/chart/renderers/ChartPhaseStrip.jsx', 'src/components/chartElements/HiddenTemperatureIndicator.jsx']) {
     await transform(await readFile(file, 'utf8'), { loader: 'jsx' });
   }
 });
