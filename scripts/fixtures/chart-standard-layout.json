@@ -1,0 +1,2562 @@
+[
+  {
+    "input": {
+      "dimensions": {
+        "width": 1800,
+        "height": 640,
+        "viewportHeight": 640,
+        "viewportWidth": 390
+      },
+      "isFullScreen": false,
+      "orientation": "portrait",
+      "forceLandscape": false,
+      "visibleDays": 8,
+      "showRelationsRow": false,
+      "exportMode": false,
+      "rotatedSafeStartInsetPx": 4,
+      "rotatedSafeEndInsetPx": 24,
+      "dataPointCount": 28,
+      "tempMin": 36.1,
+      "tempMax": 37.5
+    },
+    "expected": {
+      "dimensions": {
+        "chartWidth": 1800,
+        "chartHeight": 640,
+        "viewportWidth": 390,
+        "viewportHeight": 640,
+        "scrollableContentHeight": 640,
+        "contentHeight": 640,
+        "extraScrollableHeight": 0
+      },
+      "chartWidth": 1800,
+      "chartHeight": 640,
+      "chartContentHeight": 640,
+      "viewportWidth": 390,
+      "viewportHeight": 640,
+      "scrollableContentHeight": 640,
+      "extraScrollableHeight": 0,
+      "padding": {
+        "top": 12,
+        "right": 50,
+        "bottom": 164,
+        "left": 50
+      },
+      "graphBottomInset": 30,
+      "graphBottomY": 446,
+      "rowsZoneHeight": 194,
+      "rowsZoneHeightBase": 165,
+      "chartAreaHeight": 434,
+      "effectiveChartAreaHeight": 434,
+      "textRowHeight": 20,
+      "rows": {
+        "rowsTopY": 446,
+        "dateRowY": 469,
+        "cycleDayRowY": 492,
+        "symbolRowYBase": 515,
+        "mucusSensationRowY": 549.5,
+        "mucusAppearanceRowY": 584,
+        "observationsRowY": 618.5,
+        "relationsRowY": null,
+        "rowH": 23,
+        "rowLineHeight": 8.549999999999999,
+        "rowBlockHeight": 34.5,
+        "obsRowIndex": 7.5,
+        "relationsRowIndex": null,
+        "baseRowCount": 8.25,
+        "exportTextBlockHeight": 25.65,
+        "exportSensationBlockTop": 526.5,
+        "exportAppearanceBlockTop": 552.15,
+        "exportObservationBlockTop": 577.8
+      },
+      "dayXs": [
+        80,
+        140.55555555555554,
+        201.11111111111111,
+        261.6666666666667,
+        322.22222222222223,
+        382.77777777777777,
+        443.33333333333337,
+        503.8888888888889,
+        564.4444444444445,
+        625,
+        685.5555555555555,
+        746.1111111111111,
+        806.6666666666667,
+        867.2222222222223,
+        927.7777777777778,
+        988.3333333333334,
+        1048.888888888889,
+        1109.4444444444446,
+        1170,
+        1230.5555555555557,
+        1291.111111111111,
+        1351.6666666666667,
+        1412.2222222222222,
+        1472.7777777777778,
+        1533.3333333333335,
+        1593.888888888889,
+        1654.4444444444446,
+        1715
+      ],
+      "dayBounds": [
+        {
+          "index": 0,
+          "x": 80,
+          "left": 50,
+          "right": 140.55555555555554,
+          "width": 90.55555555555554
+        },
+        {
+          "index": 1,
+          "x": 140.55555555555554,
+          "left": 140.55555555555554,
+          "right": 201.11111111111111,
+          "width": 60.55555555555557
+        },
+        {
+          "index": 2,
+          "x": 201.11111111111111,
+          "left": 201.11111111111111,
+          "right": 261.6666666666667,
+          "width": 60.55555555555557
+        },
+        {
+          "index": 3,
+          "x": 261.6666666666667,
+          "left": 261.6666666666667,
+          "right": 322.22222222222223,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 4,
+          "x": 322.22222222222223,
+          "left": 322.22222222222223,
+          "right": 382.77777777777777,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 5,
+          "x": 382.77777777777777,
+          "left": 382.77777777777777,
+          "right": 443.33333333333337,
+          "width": 60.5555555555556
+        },
+        {
+          "index": 6,
+          "x": 443.33333333333337,
+          "left": 443.33333333333337,
+          "right": 503.8888888888889,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 7,
+          "x": 503.8888888888889,
+          "left": 503.8888888888889,
+          "right": 564.4444444444445,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 8,
+          "x": 564.4444444444445,
+          "left": 564.4444444444445,
+          "right": 625,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 9,
+          "x": 625,
+          "left": 625,
+          "right": 685.5555555555555,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 10,
+          "x": 685.5555555555555,
+          "left": 685.5555555555555,
+          "right": 746.1111111111111,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 11,
+          "x": 746.1111111111111,
+          "left": 746.1111111111111,
+          "right": 806.6666666666667,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 12,
+          "x": 806.6666666666667,
+          "left": 806.6666666666667,
+          "right": 867.2222222222223,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 13,
+          "x": 867.2222222222223,
+          "left": 867.2222222222223,
+          "right": 927.7777777777778,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 14,
+          "x": 927.7777777777778,
+          "left": 927.7777777777778,
+          "right": 988.3333333333334,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 15,
+          "x": 988.3333333333334,
+          "left": 988.3333333333334,
+          "right": 1048.888888888889,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 16,
+          "x": 1048.888888888889,
+          "left": 1048.888888888889,
+          "right": 1109.4444444444446,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 17,
+          "x": 1109.4444444444446,
+          "left": 1109.4444444444446,
+          "right": 1170,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 18,
+          "x": 1170,
+          "left": 1170,
+          "right": 1230.5555555555557,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 19,
+          "x": 1230.5555555555557,
+          "left": 1230.5555555555557,
+          "right": 1291.111111111111,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 20,
+          "x": 1291.111111111111,
+          "left": 1291.111111111111,
+          "right": 1351.6666666666667,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 21,
+          "x": 1351.6666666666667,
+          "left": 1351.6666666666667,
+          "right": 1412.2222222222222,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 22,
+          "x": 1412.2222222222222,
+          "left": 1412.2222222222222,
+          "right": 1472.7777777777778,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 23,
+          "x": 1472.7777777777778,
+          "left": 1472.7777777777778,
+          "right": 1533.3333333333335,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 24,
+          "x": 1533.3333333333335,
+          "left": 1533.3333333333335,
+          "right": 1593.888888888889,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 25,
+          "x": 1593.888888888889,
+          "left": 1593.888888888889,
+          "right": 1654.4444444444446,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 26,
+          "x": 1654.4444444444446,
+          "left": 1654.4444444444446,
+          "right": 1715,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 27,
+          "x": 1715,
+          "left": 1715,
+          "right": 1750,
+          "width": 35
+        }
+      ],
+      "metrics": {
+        "isLandscapeVisual": false,
+        "isDenseExport": false,
+        "obsRowIndex": 7.5,
+        "relationsRowIndex": 7.5,
+        "halfBlock": 0.75,
+        "baseBottomRowsExact": 165,
+        "relationsBottomRowsExact": 165,
+        "exportExtraTextRows": 0,
+        "exportExtraBottomPx": 0,
+        "bottomRowsExact": 165,
+        "minGraphArea": 475,
+        "effectiveRotatedStartInset": 4,
+        "effectiveRotatedEndInset": 24,
+        "computedLeft": 50,
+        "computedRight": 50,
+        "fullScreenRightPadding": 74,
+        "minRightLegendSpace": 0,
+        "graphBottomLiftRows": 1.5
+      }
+    }
+  },
+  {
+    "input": {
+      "dimensions": {
+        "width": 1800,
+        "height": 640,
+        "viewportHeight": 640,
+        "viewportWidth": 390
+      },
+      "isFullScreen": false,
+      "orientation": "portrait",
+      "forceLandscape": false,
+      "visibleDays": 8,
+      "showRelationsRow": true,
+      "exportMode": false,
+      "rotatedSafeStartInsetPx": 4,
+      "rotatedSafeEndInsetPx": 24,
+      "dataPointCount": 28,
+      "tempMin": 36.1,
+      "tempMax": 37.5
+    },
+    "expected": {
+      "dimensions": {
+        "chartWidth": 1800,
+        "chartHeight": 640,
+        "viewportWidth": 390,
+        "viewportHeight": 640,
+        "scrollableContentHeight": 670,
+        "contentHeight": 640,
+        "extraScrollableHeight": 30
+      },
+      "chartWidth": 1800,
+      "chartHeight": 640,
+      "chartContentHeight": 640,
+      "viewportWidth": 390,
+      "viewportHeight": 640,
+      "scrollableContentHeight": 670,
+      "extraScrollableHeight": 30,
+      "padding": {
+        "top": 12,
+        "right": 50,
+        "bottom": 164,
+        "left": 50
+      },
+      "graphBottomInset": 30,
+      "graphBottomY": 446,
+      "rowsZoneHeight": 194,
+      "rowsZoneHeightBase": 165,
+      "chartAreaHeight": 434,
+      "effectiveChartAreaHeight": 434,
+      "textRowHeight": 20,
+      "rows": {
+        "rowsTopY": 446,
+        "dateRowY": 469,
+        "cycleDayRowY": 492,
+        "symbolRowYBase": 515,
+        "mucusSensationRowY": 549.5,
+        "mucusAppearanceRowY": 584,
+        "observationsRowY": 618.5,
+        "relationsRowY": 653,
+        "rowH": 23,
+        "rowLineHeight": 8.549999999999999,
+        "rowBlockHeight": 34.5,
+        "obsRowIndex": 7.5,
+        "relationsRowIndex": 9,
+        "baseRowCount": 8.25,
+        "exportTextBlockHeight": 25.65,
+        "exportSensationBlockTop": 526.5,
+        "exportAppearanceBlockTop": 552.15,
+        "exportObservationBlockTop": 577.8
+      },
+      "dayXs": [
+        80,
+        140.55555555555554,
+        201.11111111111111,
+        261.6666666666667,
+        322.22222222222223,
+        382.77777777777777,
+        443.33333333333337,
+        503.8888888888889,
+        564.4444444444445,
+        625,
+        685.5555555555555,
+        746.1111111111111,
+        806.6666666666667,
+        867.2222222222223,
+        927.7777777777778,
+        988.3333333333334,
+        1048.888888888889,
+        1109.4444444444446,
+        1170,
+        1230.5555555555557,
+        1291.111111111111,
+        1351.6666666666667,
+        1412.2222222222222,
+        1472.7777777777778,
+        1533.3333333333335,
+        1593.888888888889,
+        1654.4444444444446,
+        1715
+      ],
+      "dayBounds": [
+        {
+          "index": 0,
+          "x": 80,
+          "left": 50,
+          "right": 140.55555555555554,
+          "width": 90.55555555555554
+        },
+        {
+          "index": 1,
+          "x": 140.55555555555554,
+          "left": 140.55555555555554,
+          "right": 201.11111111111111,
+          "width": 60.55555555555557
+        },
+        {
+          "index": 2,
+          "x": 201.11111111111111,
+          "left": 201.11111111111111,
+          "right": 261.6666666666667,
+          "width": 60.55555555555557
+        },
+        {
+          "index": 3,
+          "x": 261.6666666666667,
+          "left": 261.6666666666667,
+          "right": 322.22222222222223,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 4,
+          "x": 322.22222222222223,
+          "left": 322.22222222222223,
+          "right": 382.77777777777777,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 5,
+          "x": 382.77777777777777,
+          "left": 382.77777777777777,
+          "right": 443.33333333333337,
+          "width": 60.5555555555556
+        },
+        {
+          "index": 6,
+          "x": 443.33333333333337,
+          "left": 443.33333333333337,
+          "right": 503.8888888888889,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 7,
+          "x": 503.8888888888889,
+          "left": 503.8888888888889,
+          "right": 564.4444444444445,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 8,
+          "x": 564.4444444444445,
+          "left": 564.4444444444445,
+          "right": 625,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 9,
+          "x": 625,
+          "left": 625,
+          "right": 685.5555555555555,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 10,
+          "x": 685.5555555555555,
+          "left": 685.5555555555555,
+          "right": 746.1111111111111,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 11,
+          "x": 746.1111111111111,
+          "left": 746.1111111111111,
+          "right": 806.6666666666667,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 12,
+          "x": 806.6666666666667,
+          "left": 806.6666666666667,
+          "right": 867.2222222222223,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 13,
+          "x": 867.2222222222223,
+          "left": 867.2222222222223,
+          "right": 927.7777777777778,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 14,
+          "x": 927.7777777777778,
+          "left": 927.7777777777778,
+          "right": 988.3333333333334,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 15,
+          "x": 988.3333333333334,
+          "left": 988.3333333333334,
+          "right": 1048.888888888889,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 16,
+          "x": 1048.888888888889,
+          "left": 1048.888888888889,
+          "right": 1109.4444444444446,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 17,
+          "x": 1109.4444444444446,
+          "left": 1109.4444444444446,
+          "right": 1170,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 18,
+          "x": 1170,
+          "left": 1170,
+          "right": 1230.5555555555557,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 19,
+          "x": 1230.5555555555557,
+          "left": 1230.5555555555557,
+          "right": 1291.111111111111,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 20,
+          "x": 1291.111111111111,
+          "left": 1291.111111111111,
+          "right": 1351.6666666666667,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 21,
+          "x": 1351.6666666666667,
+          "left": 1351.6666666666667,
+          "right": 1412.2222222222222,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 22,
+          "x": 1412.2222222222222,
+          "left": 1412.2222222222222,
+          "right": 1472.7777777777778,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 23,
+          "x": 1472.7777777777778,
+          "left": 1472.7777777777778,
+          "right": 1533.3333333333335,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 24,
+          "x": 1533.3333333333335,
+          "left": 1533.3333333333335,
+          "right": 1593.888888888889,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 25,
+          "x": 1593.888888888889,
+          "left": 1593.888888888889,
+          "right": 1654.4444444444446,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 26,
+          "x": 1654.4444444444446,
+          "left": 1654.4444444444446,
+          "right": 1715,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 27,
+          "x": 1715,
+          "left": 1715,
+          "right": 1750,
+          "width": 35
+        }
+      ],
+      "metrics": {
+        "isLandscapeVisual": false,
+        "isDenseExport": false,
+        "obsRowIndex": 7.5,
+        "relationsRowIndex": 9,
+        "halfBlock": 0.75,
+        "baseBottomRowsExact": 165,
+        "relationsBottomRowsExact": 195,
+        "exportExtraTextRows": 0,
+        "exportExtraBottomPx": 0,
+        "bottomRowsExact": 165,
+        "minGraphArea": 475,
+        "effectiveRotatedStartInset": 4,
+        "effectiveRotatedEndInset": 24,
+        "computedLeft": 50,
+        "computedRight": 50,
+        "fullScreenRightPadding": 74,
+        "minRightLegendSpace": 0,
+        "graphBottomLiftRows": 1.5
+      }
+    }
+  },
+  {
+    "input": {
+      "dimensions": {
+        "width": 1800,
+        "height": 640,
+        "viewportHeight": 640,
+        "viewportWidth": 820
+      },
+      "isFullScreen": false,
+      "orientation": "landscape",
+      "forceLandscape": false,
+      "visibleDays": 28,
+      "showRelationsRow": false,
+      "exportMode": false,
+      "rotatedSafeStartInsetPx": 4,
+      "rotatedSafeEndInsetPx": 24,
+      "dataPointCount": 28,
+      "tempMin": 36.1,
+      "tempMax": 37.5
+    },
+    "expected": {
+      "dimensions": {
+        "chartWidth": 1800,
+        "chartHeight": 640,
+        "viewportWidth": 820,
+        "viewportHeight": 640,
+        "scrollableContentHeight": 640,
+        "contentHeight": 640,
+        "extraScrollableHeight": 0
+      },
+      "chartWidth": 1800,
+      "chartHeight": 640,
+      "chartContentHeight": 640,
+      "viewportWidth": 820,
+      "viewportHeight": 640,
+      "scrollableContentHeight": 640,
+      "extraScrollableHeight": 0,
+      "padding": {
+        "top": 12,
+        "right": 50,
+        "bottom": 148,
+        "left": 50
+      },
+      "graphBottomInset": 27,
+      "graphBottomY": 465,
+      "rowsZoneHeight": 175,
+      "rowsZoneHeightBase": 149,
+      "chartAreaHeight": 453,
+      "effectiveChartAreaHeight": 453,
+      "textRowHeight": 18,
+      "rows": {
+        "rowsTopY": 465,
+        "dateRowY": 486,
+        "cycleDayRowY": 507,
+        "symbolRowYBase": 528,
+        "mucusSensationRowY": 559.5,
+        "mucusAppearanceRowY": 591,
+        "observationsRowY": 622.5,
+        "relationsRowY": null,
+        "rowH": 21,
+        "rowLineHeight": 8.549999999999999,
+        "rowBlockHeight": 31.5,
+        "obsRowIndex": 7.5,
+        "relationsRowIndex": null,
+        "baseRowCount": 8.25,
+        "exportTextBlockHeight": 25.65,
+        "exportSensationBlockTop": 538.5,
+        "exportAppearanceBlockTop": 564.15,
+        "exportObservationBlockTop": 589.8
+      },
+      "dayXs": [
+        80,
+        140.55555555555554,
+        201.11111111111111,
+        261.6666666666667,
+        322.22222222222223,
+        382.77777777777777,
+        443.33333333333337,
+        503.8888888888889,
+        564.4444444444445,
+        625,
+        685.5555555555555,
+        746.1111111111111,
+        806.6666666666667,
+        867.2222222222223,
+        927.7777777777778,
+        988.3333333333334,
+        1048.888888888889,
+        1109.4444444444446,
+        1170,
+        1230.5555555555557,
+        1291.111111111111,
+        1351.6666666666667,
+        1412.2222222222222,
+        1472.7777777777778,
+        1533.3333333333335,
+        1593.888888888889,
+        1654.4444444444446,
+        1715
+      ],
+      "dayBounds": [
+        {
+          "index": 0,
+          "x": 80,
+          "left": 50,
+          "right": 140.55555555555554,
+          "width": 90.55555555555554
+        },
+        {
+          "index": 1,
+          "x": 140.55555555555554,
+          "left": 140.55555555555554,
+          "right": 201.11111111111111,
+          "width": 60.55555555555557
+        },
+        {
+          "index": 2,
+          "x": 201.11111111111111,
+          "left": 201.11111111111111,
+          "right": 261.6666666666667,
+          "width": 60.55555555555557
+        },
+        {
+          "index": 3,
+          "x": 261.6666666666667,
+          "left": 261.6666666666667,
+          "right": 322.22222222222223,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 4,
+          "x": 322.22222222222223,
+          "left": 322.22222222222223,
+          "right": 382.77777777777777,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 5,
+          "x": 382.77777777777777,
+          "left": 382.77777777777777,
+          "right": 443.33333333333337,
+          "width": 60.5555555555556
+        },
+        {
+          "index": 6,
+          "x": 443.33333333333337,
+          "left": 443.33333333333337,
+          "right": 503.8888888888889,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 7,
+          "x": 503.8888888888889,
+          "left": 503.8888888888889,
+          "right": 564.4444444444445,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 8,
+          "x": 564.4444444444445,
+          "left": 564.4444444444445,
+          "right": 625,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 9,
+          "x": 625,
+          "left": 625,
+          "right": 685.5555555555555,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 10,
+          "x": 685.5555555555555,
+          "left": 685.5555555555555,
+          "right": 746.1111111111111,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 11,
+          "x": 746.1111111111111,
+          "left": 746.1111111111111,
+          "right": 806.6666666666667,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 12,
+          "x": 806.6666666666667,
+          "left": 806.6666666666667,
+          "right": 867.2222222222223,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 13,
+          "x": 867.2222222222223,
+          "left": 867.2222222222223,
+          "right": 927.7777777777778,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 14,
+          "x": 927.7777777777778,
+          "left": 927.7777777777778,
+          "right": 988.3333333333334,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 15,
+          "x": 988.3333333333334,
+          "left": 988.3333333333334,
+          "right": 1048.888888888889,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 16,
+          "x": 1048.888888888889,
+          "left": 1048.888888888889,
+          "right": 1109.4444444444446,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 17,
+          "x": 1109.4444444444446,
+          "left": 1109.4444444444446,
+          "right": 1170,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 18,
+          "x": 1170,
+          "left": 1170,
+          "right": 1230.5555555555557,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 19,
+          "x": 1230.5555555555557,
+          "left": 1230.5555555555557,
+          "right": 1291.111111111111,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 20,
+          "x": 1291.111111111111,
+          "left": 1291.111111111111,
+          "right": 1351.6666666666667,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 21,
+          "x": 1351.6666666666667,
+          "left": 1351.6666666666667,
+          "right": 1412.2222222222222,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 22,
+          "x": 1412.2222222222222,
+          "left": 1412.2222222222222,
+          "right": 1472.7777777777778,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 23,
+          "x": 1472.7777777777778,
+          "left": 1472.7777777777778,
+          "right": 1533.3333333333335,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 24,
+          "x": 1533.3333333333335,
+          "left": 1533.3333333333335,
+          "right": 1593.888888888889,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 25,
+          "x": 1593.888888888889,
+          "left": 1593.888888888889,
+          "right": 1654.4444444444446,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 26,
+          "x": 1654.4444444444446,
+          "left": 1654.4444444444446,
+          "right": 1715,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 27,
+          "x": 1715,
+          "left": 1715,
+          "right": 1750,
+          "width": 35
+        }
+      ],
+      "metrics": {
+        "isLandscapeVisual": true,
+        "isDenseExport": false,
+        "obsRowIndex": 7.5,
+        "relationsRowIndex": 7.5,
+        "halfBlock": 0.75,
+        "baseBottomRowsExact": 149,
+        "relationsBottomRowsExact": 149,
+        "exportExtraTextRows": 0,
+        "exportExtraBottomPx": 0,
+        "bottomRowsExact": 149,
+        "minGraphArea": 491,
+        "effectiveRotatedStartInset": 4,
+        "effectiveRotatedEndInset": 24,
+        "computedLeft": 50,
+        "computedRight": 50,
+        "fullScreenRightPadding": 70,
+        "minRightLegendSpace": 0,
+        "graphBottomLiftRows": 1.5
+      }
+    }
+  },
+  {
+    "input": {
+      "dimensions": {
+        "width": 1800,
+        "height": 640,
+        "viewportHeight": 640,
+        "viewportWidth": 820
+      },
+      "isFullScreen": false,
+      "orientation": "landscape",
+      "forceLandscape": false,
+      "visibleDays": 28,
+      "showRelationsRow": true,
+      "exportMode": false,
+      "rotatedSafeStartInsetPx": 4,
+      "rotatedSafeEndInsetPx": 24,
+      "dataPointCount": 28,
+      "tempMin": 36.1,
+      "tempMax": 37.5
+    },
+    "expected": {
+      "dimensions": {
+        "chartWidth": 1800,
+        "chartHeight": 640,
+        "viewportWidth": 820,
+        "viewportHeight": 640,
+        "scrollableContentHeight": 667,
+        "contentHeight": 640,
+        "extraScrollableHeight": 27
+      },
+      "chartWidth": 1800,
+      "chartHeight": 640,
+      "chartContentHeight": 640,
+      "viewportWidth": 820,
+      "viewportHeight": 640,
+      "scrollableContentHeight": 667,
+      "extraScrollableHeight": 27,
+      "padding": {
+        "top": 12,
+        "right": 50,
+        "bottom": 148,
+        "left": 50
+      },
+      "graphBottomInset": 27,
+      "graphBottomY": 465,
+      "rowsZoneHeight": 175,
+      "rowsZoneHeightBase": 149,
+      "chartAreaHeight": 453,
+      "effectiveChartAreaHeight": 453,
+      "textRowHeight": 18,
+      "rows": {
+        "rowsTopY": 465,
+        "dateRowY": 486,
+        "cycleDayRowY": 507,
+        "symbolRowYBase": 528,
+        "mucusSensationRowY": 559.5,
+        "mucusAppearanceRowY": 591,
+        "observationsRowY": 622.5,
+        "relationsRowY": 654,
+        "rowH": 21,
+        "rowLineHeight": 8.549999999999999,
+        "rowBlockHeight": 31.5,
+        "obsRowIndex": 7.5,
+        "relationsRowIndex": 9,
+        "baseRowCount": 8.25,
+        "exportTextBlockHeight": 25.65,
+        "exportSensationBlockTop": 538.5,
+        "exportAppearanceBlockTop": 564.15,
+        "exportObservationBlockTop": 589.8
+      },
+      "dayXs": [
+        80,
+        140.55555555555554,
+        201.11111111111111,
+        261.6666666666667,
+        322.22222222222223,
+        382.77777777777777,
+        443.33333333333337,
+        503.8888888888889,
+        564.4444444444445,
+        625,
+        685.5555555555555,
+        746.1111111111111,
+        806.6666666666667,
+        867.2222222222223,
+        927.7777777777778,
+        988.3333333333334,
+        1048.888888888889,
+        1109.4444444444446,
+        1170,
+        1230.5555555555557,
+        1291.111111111111,
+        1351.6666666666667,
+        1412.2222222222222,
+        1472.7777777777778,
+        1533.3333333333335,
+        1593.888888888889,
+        1654.4444444444446,
+        1715
+      ],
+      "dayBounds": [
+        {
+          "index": 0,
+          "x": 80,
+          "left": 50,
+          "right": 140.55555555555554,
+          "width": 90.55555555555554
+        },
+        {
+          "index": 1,
+          "x": 140.55555555555554,
+          "left": 140.55555555555554,
+          "right": 201.11111111111111,
+          "width": 60.55555555555557
+        },
+        {
+          "index": 2,
+          "x": 201.11111111111111,
+          "left": 201.11111111111111,
+          "right": 261.6666666666667,
+          "width": 60.55555555555557
+        },
+        {
+          "index": 3,
+          "x": 261.6666666666667,
+          "left": 261.6666666666667,
+          "right": 322.22222222222223,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 4,
+          "x": 322.22222222222223,
+          "left": 322.22222222222223,
+          "right": 382.77777777777777,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 5,
+          "x": 382.77777777777777,
+          "left": 382.77777777777777,
+          "right": 443.33333333333337,
+          "width": 60.5555555555556
+        },
+        {
+          "index": 6,
+          "x": 443.33333333333337,
+          "left": 443.33333333333337,
+          "right": 503.8888888888889,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 7,
+          "x": 503.8888888888889,
+          "left": 503.8888888888889,
+          "right": 564.4444444444445,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 8,
+          "x": 564.4444444444445,
+          "left": 564.4444444444445,
+          "right": 625,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 9,
+          "x": 625,
+          "left": 625,
+          "right": 685.5555555555555,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 10,
+          "x": 685.5555555555555,
+          "left": 685.5555555555555,
+          "right": 746.1111111111111,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 11,
+          "x": 746.1111111111111,
+          "left": 746.1111111111111,
+          "right": 806.6666666666667,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 12,
+          "x": 806.6666666666667,
+          "left": 806.6666666666667,
+          "right": 867.2222222222223,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 13,
+          "x": 867.2222222222223,
+          "left": 867.2222222222223,
+          "right": 927.7777777777778,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 14,
+          "x": 927.7777777777778,
+          "left": 927.7777777777778,
+          "right": 988.3333333333334,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 15,
+          "x": 988.3333333333334,
+          "left": 988.3333333333334,
+          "right": 1048.888888888889,
+          "width": 60.55555555555554
+        },
+        {
+          "index": 16,
+          "x": 1048.888888888889,
+          "left": 1048.888888888889,
+          "right": 1109.4444444444446,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 17,
+          "x": 1109.4444444444446,
+          "left": 1109.4444444444446,
+          "right": 1170,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 18,
+          "x": 1170,
+          "left": 1170,
+          "right": 1230.5555555555557,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 19,
+          "x": 1230.5555555555557,
+          "left": 1230.5555555555557,
+          "right": 1291.111111111111,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 20,
+          "x": 1291.111111111111,
+          "left": 1291.111111111111,
+          "right": 1351.6666666666667,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 21,
+          "x": 1351.6666666666667,
+          "left": 1351.6666666666667,
+          "right": 1412.2222222222222,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 22,
+          "x": 1412.2222222222222,
+          "left": 1412.2222222222222,
+          "right": 1472.7777777777778,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 23,
+          "x": 1472.7777777777778,
+          "left": 1472.7777777777778,
+          "right": 1533.3333333333335,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 24,
+          "x": 1533.3333333333335,
+          "left": 1533.3333333333335,
+          "right": 1593.888888888889,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 25,
+          "x": 1593.888888888889,
+          "left": 1593.888888888889,
+          "right": 1654.4444444444446,
+          "width": 60.55555555555566
+        },
+        {
+          "index": 26,
+          "x": 1654.4444444444446,
+          "left": 1654.4444444444446,
+          "right": 1715,
+          "width": 60.55555555555543
+        },
+        {
+          "index": 27,
+          "x": 1715,
+          "left": 1715,
+          "right": 1750,
+          "width": 35
+        }
+      ],
+      "metrics": {
+        "isLandscapeVisual": true,
+        "isDenseExport": false,
+        "obsRowIndex": 7.5,
+        "relationsRowIndex": 9,
+        "halfBlock": 0.75,
+        "baseBottomRowsExact": 149,
+        "relationsBottomRowsExact": 176,
+        "exportExtraTextRows": 0,
+        "exportExtraBottomPx": 0,
+        "bottomRowsExact": 149,
+        "minGraphArea": 491,
+        "effectiveRotatedStartInset": 4,
+        "effectiveRotatedEndInset": 24,
+        "computedLeft": 50,
+        "computedRight": 50,
+        "fullScreenRightPadding": 70,
+        "minRightLegendSpace": 0,
+        "graphBottomLiftRows": 1.5
+      }
+    }
+  },
+  {
+    "input": {
+      "dimensions": {
+        "width": 1800,
+        "height": 640,
+        "viewportHeight": 640,
+        "viewportWidth": 390
+      },
+      "isFullScreen": true,
+      "orientation": "portrait",
+      "forceLandscape": false,
+      "visibleDays": 8,
+      "showRelationsRow": false,
+      "exportMode": false,
+      "rotatedSafeStartInsetPx": 4,
+      "rotatedSafeEndInsetPx": 24,
+      "dataPointCount": 28,
+      "tempMin": 36.1,
+      "tempMax": 37.5
+    },
+    "expected": {
+      "dimensions": {
+        "chartWidth": 1800,
+        "chartHeight": 640,
+        "viewportWidth": 390,
+        "viewportHeight": 640,
+        "scrollableContentHeight": 640,
+        "contentHeight": 640,
+        "extraScrollableHeight": 0
+      },
+      "chartWidth": 1800,
+      "chartHeight": 640,
+      "chartContentHeight": 640,
+      "viewportWidth": 390,
+      "viewportHeight": 640,
+      "scrollableContentHeight": 640,
+      "extraScrollableHeight": 0,
+      "padding": {
+        "top": 19.2,
+        "right": 54,
+        "bottom": 149,
+        "left": 24
+      },
+      "graphBottomInset": 23,
+      "graphBottomY": 468,
+      "rowsZoneHeight": 172,
+      "rowsZoneHeightBase": 150,
+      "chartAreaHeight": 448.79999999999995,
+      "effectiveChartAreaHeight": 448.79999999999995,
+      "textRowHeight": 15,
+      "rows": {
+        "rowsTopY": 468,
+        "dateRowY": 485,
+        "cycleDayRowY": 502,
+        "symbolRowYBase": 519,
+        "mucusSensationRowY": 553,
+        "mucusAppearanceRowY": 587,
+        "observationsRowY": 621,
+        "relationsRowY": null,
+        "rowH": 17,
+        "rowLineHeight": 8.549999999999999,
+        "rowBlockHeight": 34,
+        "obsRowIndex": 9,
+        "relationsRowIndex": null,
+        "baseRowCount": 10,
+        "exportTextBlockHeight": 25.65,
+        "exportSensationBlockTop": 536,
+        "exportAppearanceBlockTop": 561.65,
+        "exportObservationBlockTop": 587.3
+      },
+      "dayXs": [
+        48.5,
+        110.0925925925926,
+        171.6851851851852,
+        233.27777777777777,
+        294.8703703703704,
+        356.462962962963,
+        418.05555555555554,
+        479.64814814814815,
+        541.2407407407408,
+        602.8333333333334,
+        664.425925925926,
+        726.0185185185185,
+        787.6111111111111,
+        849.2037037037037,
+        910.7962962962963,
+        972.3888888888889,
+        1033.9814814814815,
+        1095.5740740740741,
+        1157.1666666666667,
+        1218.7592592592594,
+        1280.351851851852,
+        1341.9444444444443,
+        1403.537037037037,
+        1465.1296296296296,
+        1526.7222222222222,
+        1588.3148148148148,
+        1649.9074074074074,
+        1711.5
+      ],
+      "dayBounds": [
+        {
+          "index": 0,
+          "x": 48.5,
+          "left": 24,
+          "right": 110.0925925925926,
+          "width": 86.0925925925926
+        },
+        {
+          "index": 1,
+          "x": 110.0925925925926,
+          "left": 110.0925925925926,
+          "right": 171.6851851851852,
+          "width": 61.592592592592595
+        },
+        {
+          "index": 2,
+          "x": 171.6851851851852,
+          "left": 171.6851851851852,
+          "right": 233.27777777777777,
+          "width": 61.59259259259258
+        },
+        {
+          "index": 3,
+          "x": 233.27777777777777,
+          "left": 233.27777777777777,
+          "right": 294.8703703703704,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 4,
+          "x": 294.8703703703704,
+          "left": 294.8703703703704,
+          "right": 356.462962962963,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 5,
+          "x": 356.462962962963,
+          "left": 356.462962962963,
+          "right": 418.05555555555554,
+          "width": 61.59259259259255
+        },
+        {
+          "index": 6,
+          "x": 418.05555555555554,
+          "left": 418.05555555555554,
+          "right": 479.64814814814815,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 7,
+          "x": 479.64814814814815,
+          "left": 479.64814814814815,
+          "right": 541.2407407407408,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 8,
+          "x": 541.2407407407408,
+          "left": 541.2407407407408,
+          "right": 602.8333333333334,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 9,
+          "x": 602.8333333333334,
+          "left": 602.8333333333334,
+          "right": 664.425925925926,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 10,
+          "x": 664.425925925926,
+          "left": 664.425925925926,
+          "right": 726.0185185185185,
+          "width": 61.592592592592496
+        },
+        {
+          "index": 11,
+          "x": 726.0185185185185,
+          "left": 726.0185185185185,
+          "right": 787.6111111111111,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 12,
+          "x": 787.6111111111111,
+          "left": 787.6111111111111,
+          "right": 849.2037037037037,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 13,
+          "x": 849.2037037037037,
+          "left": 849.2037037037037,
+          "right": 910.7962962962963,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 14,
+          "x": 910.7962962962963,
+          "left": 910.7962962962963,
+          "right": 972.3888888888889,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 15,
+          "x": 972.3888888888889,
+          "left": 972.3888888888889,
+          "right": 1033.9814814814815,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 16,
+          "x": 1033.9814814814815,
+          "left": 1033.9814814814815,
+          "right": 1095.5740740740741,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 17,
+          "x": 1095.5740740740741,
+          "left": 1095.5740740740741,
+          "right": 1157.1666666666667,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 18,
+          "x": 1157.1666666666667,
+          "left": 1157.1666666666667,
+          "right": 1218.7592592592594,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 19,
+          "x": 1218.7592592592594,
+          "left": 1218.7592592592594,
+          "right": 1280.351851851852,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 20,
+          "x": 1280.351851851852,
+          "left": 1280.351851851852,
+          "right": 1341.9444444444443,
+          "width": 61.59259259259238
+        },
+        {
+          "index": 21,
+          "x": 1341.9444444444443,
+          "left": 1341.9444444444443,
+          "right": 1403.537037037037,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 22,
+          "x": 1403.537037037037,
+          "left": 1403.537037037037,
+          "right": 1465.1296296296296,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 23,
+          "x": 1465.1296296296296,
+          "left": 1465.1296296296296,
+          "right": 1526.7222222222222,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 24,
+          "x": 1526.7222222222222,
+          "left": 1526.7222222222222,
+          "right": 1588.3148148148148,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 25,
+          "x": 1588.3148148148148,
+          "left": 1588.3148148148148,
+          "right": 1649.9074074074074,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 26,
+          "x": 1649.9074074074074,
+          "left": 1649.9074074074074,
+          "right": 1711.5,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 27,
+          "x": 1711.5,
+          "left": 1711.5,
+          "right": 1746,
+          "width": 34.5
+        }
+      ],
+      "metrics": {
+        "isLandscapeVisual": false,
+        "isDenseExport": false,
+        "obsRowIndex": 9,
+        "relationsRowIndex": 9,
+        "halfBlock": 1,
+        "baseBottomRowsExact": 150,
+        "relationsBottomRowsExact": 150,
+        "exportExtraTextRows": 0,
+        "exportExtraBottomPx": 0,
+        "bottomRowsExact": 150,
+        "minGraphArea": 490,
+        "effectiveRotatedStartInset": 4,
+        "effectiveRotatedEndInset": 24,
+        "computedLeft": 20,
+        "computedRight": 30,
+        "fullScreenRightPadding": 54,
+        "minRightLegendSpace": 0,
+        "graphBottomLiftRows": 1.5
+      }
+    }
+  },
+  {
+    "input": {
+      "dimensions": {
+        "width": 1800,
+        "height": 640,
+        "viewportHeight": 640,
+        "viewportWidth": 390
+      },
+      "isFullScreen": true,
+      "orientation": "portrait",
+      "forceLandscape": false,
+      "visibleDays": 8,
+      "showRelationsRow": true,
+      "exportMode": false,
+      "rotatedSafeStartInsetPx": 4,
+      "rotatedSafeEndInsetPx": 24,
+      "dataPointCount": 28,
+      "tempMin": 36.1,
+      "tempMax": 37.5
+    },
+    "expected": {
+      "dimensions": {
+        "chartWidth": 1800,
+        "chartHeight": 640,
+        "viewportWidth": 390,
+        "viewportHeight": 640,
+        "scrollableContentHeight": 670,
+        "contentHeight": 640,
+        "extraScrollableHeight": 30
+      },
+      "chartWidth": 1800,
+      "chartHeight": 640,
+      "chartContentHeight": 640,
+      "viewportWidth": 390,
+      "viewportHeight": 640,
+      "scrollableContentHeight": 670,
+      "extraScrollableHeight": 30,
+      "padding": {
+        "top": 19.2,
+        "right": 54,
+        "bottom": 149,
+        "left": 24
+      },
+      "graphBottomInset": 23,
+      "graphBottomY": 468,
+      "rowsZoneHeight": 172,
+      "rowsZoneHeightBase": 150,
+      "chartAreaHeight": 448.79999999999995,
+      "effectiveChartAreaHeight": 448.79999999999995,
+      "textRowHeight": 15,
+      "rows": {
+        "rowsTopY": 468,
+        "dateRowY": 485,
+        "cycleDayRowY": 502,
+        "symbolRowYBase": 519,
+        "mucusSensationRowY": 553,
+        "mucusAppearanceRowY": 587,
+        "observationsRowY": 621,
+        "relationsRowY": 655,
+        "rowH": 17,
+        "rowLineHeight": 8.549999999999999,
+        "rowBlockHeight": 34,
+        "obsRowIndex": 9,
+        "relationsRowIndex": 11,
+        "baseRowCount": 10,
+        "exportTextBlockHeight": 25.65,
+        "exportSensationBlockTop": 536,
+        "exportAppearanceBlockTop": 561.65,
+        "exportObservationBlockTop": 587.3
+      },
+      "dayXs": [
+        48.5,
+        110.0925925925926,
+        171.6851851851852,
+        233.27777777777777,
+        294.8703703703704,
+        356.462962962963,
+        418.05555555555554,
+        479.64814814814815,
+        541.2407407407408,
+        602.8333333333334,
+        664.425925925926,
+        726.0185185185185,
+        787.6111111111111,
+        849.2037037037037,
+        910.7962962962963,
+        972.3888888888889,
+        1033.9814814814815,
+        1095.5740740740741,
+        1157.1666666666667,
+        1218.7592592592594,
+        1280.351851851852,
+        1341.9444444444443,
+        1403.537037037037,
+        1465.1296296296296,
+        1526.7222222222222,
+        1588.3148148148148,
+        1649.9074074074074,
+        1711.5
+      ],
+      "dayBounds": [
+        {
+          "index": 0,
+          "x": 48.5,
+          "left": 24,
+          "right": 110.0925925925926,
+          "width": 86.0925925925926
+        },
+        {
+          "index": 1,
+          "x": 110.0925925925926,
+          "left": 110.0925925925926,
+          "right": 171.6851851851852,
+          "width": 61.592592592592595
+        },
+        {
+          "index": 2,
+          "x": 171.6851851851852,
+          "left": 171.6851851851852,
+          "right": 233.27777777777777,
+          "width": 61.59259259259258
+        },
+        {
+          "index": 3,
+          "x": 233.27777777777777,
+          "left": 233.27777777777777,
+          "right": 294.8703703703704,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 4,
+          "x": 294.8703703703704,
+          "left": 294.8703703703704,
+          "right": 356.462962962963,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 5,
+          "x": 356.462962962963,
+          "left": 356.462962962963,
+          "right": 418.05555555555554,
+          "width": 61.59259259259255
+        },
+        {
+          "index": 6,
+          "x": 418.05555555555554,
+          "left": 418.05555555555554,
+          "right": 479.64814814814815,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 7,
+          "x": 479.64814814814815,
+          "left": 479.64814814814815,
+          "right": 541.2407407407408,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 8,
+          "x": 541.2407407407408,
+          "left": 541.2407407407408,
+          "right": 602.8333333333334,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 9,
+          "x": 602.8333333333334,
+          "left": 602.8333333333334,
+          "right": 664.425925925926,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 10,
+          "x": 664.425925925926,
+          "left": 664.425925925926,
+          "right": 726.0185185185185,
+          "width": 61.592592592592496
+        },
+        {
+          "index": 11,
+          "x": 726.0185185185185,
+          "left": 726.0185185185185,
+          "right": 787.6111111111111,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 12,
+          "x": 787.6111111111111,
+          "left": 787.6111111111111,
+          "right": 849.2037037037037,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 13,
+          "x": 849.2037037037037,
+          "left": 849.2037037037037,
+          "right": 910.7962962962963,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 14,
+          "x": 910.7962962962963,
+          "left": 910.7962962962963,
+          "right": 972.3888888888889,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 15,
+          "x": 972.3888888888889,
+          "left": 972.3888888888889,
+          "right": 1033.9814814814815,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 16,
+          "x": 1033.9814814814815,
+          "left": 1033.9814814814815,
+          "right": 1095.5740740740741,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 17,
+          "x": 1095.5740740740741,
+          "left": 1095.5740740740741,
+          "right": 1157.1666666666667,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 18,
+          "x": 1157.1666666666667,
+          "left": 1157.1666666666667,
+          "right": 1218.7592592592594,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 19,
+          "x": 1218.7592592592594,
+          "left": 1218.7592592592594,
+          "right": 1280.351851851852,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 20,
+          "x": 1280.351851851852,
+          "left": 1280.351851851852,
+          "right": 1341.9444444444443,
+          "width": 61.59259259259238
+        },
+        {
+          "index": 21,
+          "x": 1341.9444444444443,
+          "left": 1341.9444444444443,
+          "right": 1403.537037037037,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 22,
+          "x": 1403.537037037037,
+          "left": 1403.537037037037,
+          "right": 1465.1296296296296,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 23,
+          "x": 1465.1296296296296,
+          "left": 1465.1296296296296,
+          "right": 1526.7222222222222,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 24,
+          "x": 1526.7222222222222,
+          "left": 1526.7222222222222,
+          "right": 1588.3148148148148,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 25,
+          "x": 1588.3148148148148,
+          "left": 1588.3148148148148,
+          "right": 1649.9074074074074,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 26,
+          "x": 1649.9074074074074,
+          "left": 1649.9074074074074,
+          "right": 1711.5,
+          "width": 61.59259259259261
+        },
+        {
+          "index": 27,
+          "x": 1711.5,
+          "left": 1711.5,
+          "right": 1746,
+          "width": 34.5
+        }
+      ],
+      "metrics": {
+        "isLandscapeVisual": false,
+        "isDenseExport": false,
+        "obsRowIndex": 9,
+        "relationsRowIndex": 11,
+        "halfBlock": 1,
+        "baseBottomRowsExact": 150,
+        "relationsBottomRowsExact": 180,
+        "exportExtraTextRows": 0,
+        "exportExtraBottomPx": 0,
+        "bottomRowsExact": 150,
+        "minGraphArea": 490,
+        "effectiveRotatedStartInset": 4,
+        "effectiveRotatedEndInset": 24,
+        "computedLeft": 20,
+        "computedRight": 30,
+        "fullScreenRightPadding": 54,
+        "minRightLegendSpace": 0,
+        "graphBottomLiftRows": 1.5
+      }
+    }
+  },
+  {
+    "input": {
+      "dimensions": {
+        "width": 1800,
+        "height": 640,
+        "viewportHeight": 640,
+        "viewportWidth": 820
+      },
+      "isFullScreen": true,
+      "orientation": "landscape",
+      "forceLandscape": false,
+      "visibleDays": 20,
+      "showRelationsRow": false,
+      "exportMode": false,
+      "rotatedSafeStartInsetPx": 4,
+      "rotatedSafeEndInsetPx": 24,
+      "dataPointCount": 28,
+      "tempMin": 36.1,
+      "tempMax": 37.5
+    },
+    "expected": {
+      "dimensions": {
+        "chartWidth": 1800,
+        "chartHeight": 640,
+        "viewportWidth": 820,
+        "viewportHeight": 640,
+        "scrollableContentHeight": 640,
+        "contentHeight": 640,
+        "extraScrollableHeight": 0
+      },
+      "chartWidth": 1800,
+      "chartHeight": 640,
+      "chartContentHeight": 640,
+      "viewportWidth": 820,
+      "viewportHeight": 640,
+      "scrollableContentHeight": 640,
+      "extraScrollableHeight": 0,
+      "padding": {
+        "top": 9.6,
+        "right": 36,
+        "bottom": 139,
+        "left": 49
+      },
+      "graphBottomInset": 21,
+      "graphBottomY": 480,
+      "rowsZoneHeight": 160,
+      "rowsZoneHeightBase": 140,
+      "chartAreaHeight": 470.4,
+      "effectiveChartAreaHeight": 470.4,
+      "textRowHeight": 14,
+      "rows": {
+        "rowsTopY": 480,
+        "dateRowY": 496,
+        "cycleDayRowY": 512,
+        "symbolRowYBase": 528,
+        "mucusSensationRowY": 560,
+        "mucusAppearanceRowY": 592,
+        "observationsRowY": 624,
+        "relationsRowY": null,
+        "rowH": 16,
+        "rowLineHeight": 8.549999999999999,
+        "rowBlockHeight": 32,
+        "obsRowIndex": 9,
+        "relationsRowIndex": null,
+        "baseRowCount": 10,
+        "exportTextBlockHeight": 25.65,
+        "exportSensationBlockTop": 544,
+        "exportAppearanceBlockTop": 569.65,
+        "exportObservationBlockTop": 595.3
+      },
+      "dayXs": [
+        67.2,
+        129.1851851851852,
+        191.17037037037036,
+        253.15555555555557,
+        315.14074074074074,
+        377.1259259259259,
+        439.1111111111111,
+        501.09629629629626,
+        563.0814814814814,
+        625.0666666666667,
+        687.0518518518519,
+        749.0370370370371,
+        811.0222222222222,
+        873.0074074074074,
+        934.9925925925926,
+        996.9777777777778,
+        1058.9629629629628,
+        1120.9481481481482,
+        1182.9333333333334,
+        1244.9185185185186,
+        1306.9037037037037,
+        1368.888888888889,
+        1430.874074074074,
+        1492.8592592592593,
+        1554.8444444444444,
+        1616.8296296296296,
+        1678.8148148148148,
+        1740.8
+      ],
+      "dayBounds": [
+        {
+          "index": 0,
+          "x": 67.2,
+          "left": 49,
+          "right": 129.1851851851852,
+          "width": 80.18518518518519
+        },
+        {
+          "index": 1,
+          "x": 129.1851851851852,
+          "left": 129.1851851851852,
+          "right": 191.17037037037036,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 2,
+          "x": 191.17037037037036,
+          "left": 191.17037037037036,
+          "right": 253.15555555555557,
+          "width": 61.9851851851852
+        },
+        {
+          "index": 3,
+          "x": 253.15555555555557,
+          "left": 253.15555555555557,
+          "right": 315.14074074074074,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 4,
+          "x": 315.14074074074074,
+          "left": 315.14074074074074,
+          "right": 377.1259259259259,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 5,
+          "x": 377.1259259259259,
+          "left": 377.1259259259259,
+          "right": 439.1111111111111,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 6,
+          "x": 439.1111111111111,
+          "left": 439.1111111111111,
+          "right": 501.09629629629626,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 7,
+          "x": 501.09629629629626,
+          "left": 501.09629629629626,
+          "right": 563.0814814814814,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 8,
+          "x": 563.0814814814814,
+          "left": 563.0814814814814,
+          "right": 625.0666666666667,
+          "width": 61.98518518518529
+        },
+        {
+          "index": 9,
+          "x": 625.0666666666667,
+          "left": 625.0666666666667,
+          "right": 687.0518518518519,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 10,
+          "x": 687.0518518518519,
+          "left": 687.0518518518519,
+          "right": 749.0370370370371,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 11,
+          "x": 749.0370370370371,
+          "left": 749.0370370370371,
+          "right": 811.0222222222222,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 12,
+          "x": 811.0222222222222,
+          "left": 811.0222222222222,
+          "right": 873.0074074074074,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 13,
+          "x": 873.0074074074074,
+          "left": 873.0074074074074,
+          "right": 934.9925925925926,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 14,
+          "x": 934.9925925925926,
+          "left": 934.9925925925926,
+          "right": 996.9777777777778,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 15,
+          "x": 996.9777777777778,
+          "left": 996.9777777777778,
+          "right": 1058.9629629629628,
+          "width": 61.98518518518506
+        },
+        {
+          "index": 16,
+          "x": 1058.9629629629628,
+          "left": 1058.9629629629628,
+          "right": 1120.9481481481482,
+          "width": 61.9851851851854
+        },
+        {
+          "index": 17,
+          "x": 1120.9481481481482,
+          "left": 1120.9481481481482,
+          "right": 1182.9333333333334,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 18,
+          "x": 1182.9333333333334,
+          "left": 1182.9333333333334,
+          "right": 1244.9185185185186,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 19,
+          "x": 1244.9185185185186,
+          "left": 1244.9185185185186,
+          "right": 1306.9037037037037,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 20,
+          "x": 1306.9037037037037,
+          "left": 1306.9037037037037,
+          "right": 1368.888888888889,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 21,
+          "x": 1368.888888888889,
+          "left": 1368.888888888889,
+          "right": 1430.874074074074,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 22,
+          "x": 1430.874074074074,
+          "left": 1430.874074074074,
+          "right": 1492.8592592592593,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 23,
+          "x": 1492.8592592592593,
+          "left": 1492.8592592592593,
+          "right": 1554.8444444444444,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 24,
+          "x": 1554.8444444444444,
+          "left": 1554.8444444444444,
+          "right": 1616.8296296296296,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 25,
+          "x": 1616.8296296296296,
+          "left": 1616.8296296296296,
+          "right": 1678.8148148148148,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 26,
+          "x": 1678.8148148148148,
+          "left": 1678.8148148148148,
+          "right": 1740.8,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 27,
+          "x": 1740.8,
+          "left": 1740.8,
+          "right": 1764,
+          "width": 23.200000000000045
+        }
+      ],
+      "metrics": {
+        "isLandscapeVisual": true,
+        "isDenseExport": false,
+        "obsRowIndex": 9,
+        "relationsRowIndex": 9,
+        "halfBlock": 1,
+        "baseBottomRowsExact": 140,
+        "relationsBottomRowsExact": 140,
+        "exportExtraTextRows": 0,
+        "exportExtraBottomPx": 0,
+        "bottomRowsExact": 140,
+        "minGraphArea": 500,
+        "effectiveRotatedStartInset": 4,
+        "effectiveRotatedEndInset": 24,
+        "computedLeft": 45,
+        "computedRight": 16,
+        "fullScreenRightPadding": 36,
+        "minRightLegendSpace": 36,
+        "graphBottomLiftRows": 1.5
+      }
+    }
+  },
+  {
+    "input": {
+      "dimensions": {
+        "width": 1800,
+        "height": 640,
+        "viewportHeight": 640,
+        "viewportWidth": 820
+      },
+      "isFullScreen": true,
+      "orientation": "landscape",
+      "forceLandscape": false,
+      "visibleDays": 20,
+      "showRelationsRow": true,
+      "exportMode": false,
+      "rotatedSafeStartInsetPx": 4,
+      "rotatedSafeEndInsetPx": 24,
+      "dataPointCount": 28,
+      "tempMin": 36.1,
+      "tempMax": 37.5
+    },
+    "expected": {
+      "dimensions": {
+        "chartWidth": 1800,
+        "chartHeight": 640,
+        "viewportWidth": 820,
+        "viewportHeight": 640,
+        "scrollableContentHeight": 668,
+        "contentHeight": 640,
+        "extraScrollableHeight": 28
+      },
+      "chartWidth": 1800,
+      "chartHeight": 640,
+      "chartContentHeight": 640,
+      "viewportWidth": 820,
+      "viewportHeight": 640,
+      "scrollableContentHeight": 668,
+      "extraScrollableHeight": 28,
+      "padding": {
+        "top": 9.6,
+        "right": 36,
+        "bottom": 139,
+        "left": 49
+      },
+      "graphBottomInset": 21,
+      "graphBottomY": 480,
+      "rowsZoneHeight": 160,
+      "rowsZoneHeightBase": 140,
+      "chartAreaHeight": 470.4,
+      "effectiveChartAreaHeight": 470.4,
+      "textRowHeight": 14,
+      "rows": {
+        "rowsTopY": 480,
+        "dateRowY": 496,
+        "cycleDayRowY": 512,
+        "symbolRowYBase": 528,
+        "mucusSensationRowY": 560,
+        "mucusAppearanceRowY": 592,
+        "observationsRowY": 624,
+        "relationsRowY": 656,
+        "rowH": 16,
+        "rowLineHeight": 8.549999999999999,
+        "rowBlockHeight": 32,
+        "obsRowIndex": 9,
+        "relationsRowIndex": 11,
+        "baseRowCount": 10,
+        "exportTextBlockHeight": 25.65,
+        "exportSensationBlockTop": 544,
+        "exportAppearanceBlockTop": 569.65,
+        "exportObservationBlockTop": 595.3
+      },
+      "dayXs": [
+        67.2,
+        129.1851851851852,
+        191.17037037037036,
+        253.15555555555557,
+        315.14074074074074,
+        377.1259259259259,
+        439.1111111111111,
+        501.09629629629626,
+        563.0814814814814,
+        625.0666666666667,
+        687.0518518518519,
+        749.0370370370371,
+        811.0222222222222,
+        873.0074074074074,
+        934.9925925925926,
+        996.9777777777778,
+        1058.9629629629628,
+        1120.9481481481482,
+        1182.9333333333334,
+        1244.9185185185186,
+        1306.9037037037037,
+        1368.888888888889,
+        1430.874074074074,
+        1492.8592592592593,
+        1554.8444444444444,
+        1616.8296296296296,
+        1678.8148148148148,
+        1740.8
+      ],
+      "dayBounds": [
+        {
+          "index": 0,
+          "x": 67.2,
+          "left": 49,
+          "right": 129.1851851851852,
+          "width": 80.18518518518519
+        },
+        {
+          "index": 1,
+          "x": 129.1851851851852,
+          "left": 129.1851851851852,
+          "right": 191.17037037037036,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 2,
+          "x": 191.17037037037036,
+          "left": 191.17037037037036,
+          "right": 253.15555555555557,
+          "width": 61.9851851851852
+        },
+        {
+          "index": 3,
+          "x": 253.15555555555557,
+          "left": 253.15555555555557,
+          "right": 315.14074074074074,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 4,
+          "x": 315.14074074074074,
+          "left": 315.14074074074074,
+          "right": 377.1259259259259,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 5,
+          "x": 377.1259259259259,
+          "left": 377.1259259259259,
+          "right": 439.1111111111111,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 6,
+          "x": 439.1111111111111,
+          "left": 439.1111111111111,
+          "right": 501.09629629629626,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 7,
+          "x": 501.09629629629626,
+          "left": 501.09629629629626,
+          "right": 563.0814814814814,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 8,
+          "x": 563.0814814814814,
+          "left": 563.0814814814814,
+          "right": 625.0666666666667,
+          "width": 61.98518518518529
+        },
+        {
+          "index": 9,
+          "x": 625.0666666666667,
+          "left": 625.0666666666667,
+          "right": 687.0518518518519,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 10,
+          "x": 687.0518518518519,
+          "left": 687.0518518518519,
+          "right": 749.0370370370371,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 11,
+          "x": 749.0370370370371,
+          "left": 749.0370370370371,
+          "right": 811.0222222222222,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 12,
+          "x": 811.0222222222222,
+          "left": 811.0222222222222,
+          "right": 873.0074074074074,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 13,
+          "x": 873.0074074074074,
+          "left": 873.0074074074074,
+          "right": 934.9925925925926,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 14,
+          "x": 934.9925925925926,
+          "left": 934.9925925925926,
+          "right": 996.9777777777778,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 15,
+          "x": 996.9777777777778,
+          "left": 996.9777777777778,
+          "right": 1058.9629629629628,
+          "width": 61.98518518518506
+        },
+        {
+          "index": 16,
+          "x": 1058.9629629629628,
+          "left": 1058.9629629629628,
+          "right": 1120.9481481481482,
+          "width": 61.9851851851854
+        },
+        {
+          "index": 17,
+          "x": 1120.9481481481482,
+          "left": 1120.9481481481482,
+          "right": 1182.9333333333334,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 18,
+          "x": 1182.9333333333334,
+          "left": 1182.9333333333334,
+          "right": 1244.9185185185186,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 19,
+          "x": 1244.9185185185186,
+          "left": 1244.9185185185186,
+          "right": 1306.9037037037037,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 20,
+          "x": 1306.9037037037037,
+          "left": 1306.9037037037037,
+          "right": 1368.888888888889,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 21,
+          "x": 1368.888888888889,
+          "left": 1368.888888888889,
+          "right": 1430.874074074074,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 22,
+          "x": 1430.874074074074,
+          "left": 1430.874074074074,
+          "right": 1492.8592592592593,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 23,
+          "x": 1492.8592592592593,
+          "left": 1492.8592592592593,
+          "right": 1554.8444444444444,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 24,
+          "x": 1554.8444444444444,
+          "left": 1554.8444444444444,
+          "right": 1616.8296296296296,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 25,
+          "x": 1616.8296296296296,
+          "left": 1616.8296296296296,
+          "right": 1678.8148148148148,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 26,
+          "x": 1678.8148148148148,
+          "left": 1678.8148148148148,
+          "right": 1740.8,
+          "width": 61.98518518518517
+        },
+        {
+          "index": 27,
+          "x": 1740.8,
+          "left": 1740.8,
+          "right": 1764,
+          "width": 23.200000000000045
+        }
+      ],
+      "metrics": {
+        "isLandscapeVisual": true,
+        "isDenseExport": false,
+        "obsRowIndex": 9,
+        "relationsRowIndex": 11,
+        "halfBlock": 1,
+        "baseBottomRowsExact": 140,
+        "relationsBottomRowsExact": 168,
+        "exportExtraTextRows": 0,
+        "exportExtraBottomPx": 0,
+        "bottomRowsExact": 140,
+        "minGraphArea": 500,
+        "effectiveRotatedStartInset": 4,
+        "effectiveRotatedEndInset": 24,
+        "computedLeft": 45,
+        "computedRight": 16,
+        "fullScreenRightPadding": 36,
+        "minRightLegendSpace": 36,
+        "graphBottomLiftRows": 1.5
+      }
+    }
+  }
+]

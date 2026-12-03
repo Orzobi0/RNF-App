@@ -15,7 +15,7 @@ const cycleDays=Number(process.env.CHART_DAYS || 90);
 
 const fixtures = `
 import { useSyncExternalStore } from 'react';
-import { PREFERENCE_DEFAULTS } from './src/lib/preferences';
+import { PREFERENCE_DEFAULTS, normalizeStoredPreferences } from './src/lib/preferences';
 const listeners = new Set();
 const archivedCycles = [];
 const today = new Date(); today.setHours(12,0,0,0);
@@ -33,8 +33,9 @@ const save = async payload => { cycle={...cycle,data:cycle.data.map(row=>row.iso
 window.changeSyntheticTemperature = () => save({...cycle.data[40],temperature_raw:38.2,temperature_chart:38.2,
  measurements:[{...cycle.data[40].measurements[0],temperature:38.2}]});
 const subscribe = fn => {listeners.add(fn);return ()=>listeners.delete(fn);};
-const auth={user:null,preferences:PREFERENCE_DEFAULTS,savePreferences:async()=>{}};
-export const useAuth = () => auth;
+let preferences = PREFERENCE_DEFAULTS;
+const auth={user:null,savePreferences:async patch=>{ preferences=normalizeStoredPreferences({...preferences,...patch}); emit(); }};
+export const useAuth = () => ({...auth,preferences:useSyncExternalStore(subscribe,()=>preferences)});
 export const useThermometerMetadata = () => ({devices:{}});
 export const saveUserMetricsSnapshot = async () => {};
 export const useCycleDataContext = () => ({dataAvailability:{phase:'ready',hasData:true},refreshData:async()=>{}});
@@ -61,6 +62,7 @@ if(baseline)for(const file of ['src/hooks/useFertilityChart.js','src/pages/Chart
   baselineFiles.set(path.resolve(file),contents);
 }
 const bundle = await build({
+  loader: { '.svg': 'dataurl' },
   stdin: { resolveDir: process.cwd(), loader: 'jsx', contents: `
     import React from 'react';
     import {createRoot} from 'react-dom/client';
@@ -90,7 +92,7 @@ const bundle = await build({
       export const SystemBars={setStyle:async()=>{}}; export const SystemBarsStyle={Light:'LIGHT'};` }));
     b.onLoad({filter: /[\\/]FertilityChart\.jsx$/}, () => ({loader:'jsx',resolveDir:path.dirname(chartPath),
       contents:chartSource.replace('const scrollPositionRef = useRef(null);', `const scrollPositionRef = useRef(null);
-        window.chartTest=()=>({node:chartRef.current,dimensions,getX,getY,tempMin,tempMax,allDataPoints,isScrolling,activeIndex});`)}));
+        window.chartTest=()=>({node:chartRef.current,dimensions,getX,getY,tempMin,tempMax,allDataPoints,isScrolling,activeIndex,renderModel});`)}));
   }}],
 });
 // Compile current CSS in memory so a stale dist cannot mask a regression.
@@ -197,10 +199,10 @@ try {
     };
     const openTooltip=async()=>{
       const point=await page.evaluate(()=>{
-        const {node,getX,getY,allDataPoints}=window.chartTest();
+        const {node,getX,getY,allDataPoints,renderModel}=window.chartTest();
         const index=allDataPoints.findIndex((p,i)=>getX(i)>node.scrollLeft+60&&getX(i)<node.scrollLeft+node.clientWidth-60);
         const svg=node.querySelector('[data-export-target="fertility-chart-main"]');
-        const p=new DOMPoint(getX(index),getY(allDataPoints[index].displayTemperature)).matrixTransform(svg.getScreenCTM());
+        const p=new DOMPoint(getX(index),renderModel.thermalMode === 'curve' ? getY(allDataPoints[index].displayTemperature) : renderModel.rows.mucusSensationRowY).matrixTransform(svg.getScreenCTM());
         return {x:p.x,y:p.y,index};
       });
       await page.mouse.click(point.x,point.y);await frames(page);
@@ -212,6 +214,41 @@ try {
       else await page.evaluate(()=>history.back());
       await frames(page);
     };
+    if(process.env.CHART_DISPLAY){
+      const openCustomization = async () => {
+        await page.getByRole('button',{name:'Ajustes',exact:true}).click(); await frames(page);
+        await page.getByRole('button',{name:'Personalizar gráfica',exact:true}).click(); await frames(page);
+      };
+      for(const [label,preset,thermalMode] of [['Equilibrada','balanced','curve'],['Moco cervical','mucus','hidden'],['Moco + temperatura','mucusTemperature','numeric'],['Estándar','standard','curve']]) {
+        await seek('middle'); await openTooltip();
+        const index=await page.evaluate(()=>window.chartTest().activeIndex);
+        const before=await metrics();
+        await openCustomization();
+        await page.getByRole('button',{name:new RegExp('^'+label.replace('+','\\+'))}).click(); await frames(page);
+        assert.equal((await metrics()).draws,before.draws,'opening and drafting never redraw static Canvas'); checks++;
+        await page.getByRole('button',{name:'Cancelar',exact:true}).click(); await frames(page,24);
+        assert.equal((await metrics()).draws,before.draws,'cancel never redraws static Canvas'); checks++;
+        await openCustomization();
+        await page.getByRole('button',{name:new RegExp('^'+label.replace('+','\\+'))}).click();
+        await page.getByRole('button',{name:'Aplicar',exact:true}).click(); await frames(page,24);
+        const state=await page.evaluate(index=>{
+          const {node,getX,renderModel}=window.chartTest();
+          return {mode:renderModel.thermalMode,preset:renderModel.displayConfig?.preset??'standard',visible:getX(index)>=node.scrollLeft&&getX(index)<=node.scrollLeft+node.clientWidth};
+        },index);
+        assert.equal(state.mode,thermalMode);assert.equal(state.preset,preset);assert.ok(state.visible,'consulted day stays visible');checks+=3;
+        if(thermalMode!=='curve') {
+          await page.getByRole('button',{name:'Ajustes',exact:true}).click();await frames(page);
+          await page.getByRole('button',{name:'Consultar interpretación con curva',exact:true}).click();await frames(page);
+          await page.getByRole('button',{name:'Mostrar curva temporalmente',exact:true}).click();await frames(page,24);
+          assert.equal(await page.evaluate(()=>window.chartTest().renderModel.thermalMode),'curve');checks++;
+          await page.getByRole('button',{name:'Ajustes',exact:true}).click();await frames(page);
+          await page.getByRole('button',{name:'Volver a mi vista guardada',exact:true}).click();await frames(page,24);
+          assert.equal(await page.evaluate(()=>window.chartTest().renderModel.thermalMode),thermalMode);checks++;
+        }
+      }
+      await page.close();
+      continue;
+    }
     if(process.env.CHART_BENCH){
       await seek('start');
       const before=await metrics();

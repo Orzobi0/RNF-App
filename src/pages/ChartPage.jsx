@@ -1,3 +1,5 @@
+import ChartCustomizationSheet, { ChartDisplaySheetFrame } from '@/components/chartElements/ChartCustomizationSheet';
+import { getChartVisibleDays, normalizeChartDisplayConfig } from '@/chart/core/chartDisplayConfig';
 import ObservationsQuickEditSheet from '@/components/ObservationsQuickEditSheet';
 import SymbolQuickEditSheet from '@/components/SymbolQuickEditSheet';
 import { getRelationsToastMessage, getPeakDayToastMessage } from '@/lib/recordToastMessages';
@@ -400,7 +402,7 @@ const ChartPage = () => {
     ? isLoading && !currentCycle?.id
     : externalLoading || (isLoading && !archivedMatch && !fetchedCycle);
 
-  const { preferences, savePreferences } = useAuth();
+  const { user, preferences, savePreferences } = useAuth();
   const { toast } = useToast();
   const calculatorEditor = useFertilityCalculatorsEditor({
     currentCycle,
@@ -484,6 +486,14 @@ const ChartPage = () => {
   const [showInterpretation, setShowInterpretation] = useState(false);
   const [showManualBaseline, setShowManualBaseline] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [customizationOpen, setCustomizationOpen] = useState(false);
+  const [temporaryCurve, setTemporaryCurve] = useState(false);
+  const [curveRequest, setCurveRequest] = useState(null);
+  useEffect(() => {
+    setCustomizationOpen(false);
+    setTemporaryCurve(false);
+    setCurveRequest(null);
+  }, [user?.uid]);
   const [interpretationSettingsOpen, setInterpretationSettingsOpen] = useState(false);
   const [temperatureRiseEditing, setTemperatureRiseEditing] = useState(false);
   const [temperatureRiseDraft, setTemperatureRiseDraft] = useState({
@@ -541,7 +551,7 @@ useEffect(() => {
   const [phaseEducationOverlay, setPhaseEducationOverlay] = useState(null);
   const geometryEditorActive = Boolean(
     temperatureRecord || observationsTarget || symbolTarget || mucusTarget || showForm ||
-    showNewCycleDialog || settingsOpen || interpretationSettingsOpen || phaseEducationOverlay ||
+    showNewCycleDialog || settingsOpen || customizationOpen || curveRequest || interpretationSettingsOpen || phaseEducationOverlay ||
     calculatorEditor.dialogs.isCpmDialogOpen || calculatorEditor.dialogs.isT8DialogOpen ||
     calculatorEditor.dialogs.showCpmDeleteDialog || calculatorEditor.dialogs.showT8DeleteDialog
   );
@@ -552,6 +562,7 @@ useEffect(() => {
   const [chartSettings, setChartSettings] = useState(() => {
     const defaults = normalizeStoredPreferences(PREFERENCE_DEFAULTS);
     return {
+      chartDisplay: normalizeChartDisplayConfig(preferences?.chartDisplay),
       showRelationsRow: defaults.showRelationsRow,
       fertilityStartConfig: mergeFertilityStartConfig({
         current: defaults.fertilityStartConfig,
@@ -567,14 +578,30 @@ useEffect(() => {
   setChartSettings((prev) => {
     const sameRelations = prev.showRelationsRow === normalizedPreferences.showRelationsRow;
     const sameConfig = JSON.stringify(prev.fertilityStartConfig) === JSON.stringify(preferenceConfig);
-    if (sameRelations && sameConfig) return prev;
+    const sameDisplay = JSON.stringify(prev.chartDisplay) === JSON.stringify(normalizedPreferences.chartDisplay);
+    if (sameRelations && sameConfig && sameDisplay) return prev;
     return {
       ...prev,
+      chartDisplay: sameDisplay ? prev.chartDisplay : normalizedPreferences.chartDisplay,
       showRelationsRow: normalizedPreferences.showRelationsRow,
-      fertilityStartConfig: preferenceConfig,
+      fertilityStartConfig: sameConfig ? prev.fertilityStartConfig : preferenceConfig,
     };
   });
 }, [preferences]);
+
+  const displayConfig = useMemo(() => temporaryCurve
+    ? { ...chartSettings.chartDisplay, thermalMode: 'curve' }
+    : chartSettings.chartDisplay, [chartSettings.chartDisplay, temporaryCurve]);
+  const hasThermalCurve = displayConfig.thermalMode === 'curve';
+  const requestCurveAction = (action) => {
+    if (hasThermalCurve) action();
+    else setCurveRequest(() => action);
+  };
+  const applyChartDisplay = async (value) => {
+    await savePreferences({ chartDisplay: value });
+    setTemporaryCurve(false);
+    setCustomizationOpen(false);
+  };
 
   const fertilityConfig = useMemo(
     () => mergeFertilityStartConfig({ incoming: chartSettings.fertilityStartConfig }),
@@ -774,8 +801,6 @@ useEffect(() => {
   }
 
   const CYCLE_DURATION_DAYS = 28;
-  const VISIBLE_DAYS_FULLSCREEN_PORTRAIT = 8;
-  const VISIBLE_DAYS_FULLSCREEN_LANDSCAPE = 20;
 
   const cycleStartDate = useMemo(() => parseISO(targetCycle.startDate), [targetCycle.startDate]);
   const cycleEntries = targetCycle.data || [];
@@ -959,13 +984,9 @@ useEffect(() => {
 
   const visualOrientation = forceLandscape ? 'landscape' : orientation;
   const isLandscapeFullscreen = isFullScreen && visualOrientation === 'landscape';
-  const visibleDays = isFullScreen
-    ? (visualOrientation === 'portrait'
-        ? VISIBLE_DAYS_FULLSCREEN_PORTRAIT
-        : VISIBLE_DAYS_FULLSCREEN_LANDSCAPE)
-    : (visualOrientation === 'portrait'
-      ? VISIBLE_DAYS_FULLSCREEN_PORTRAIT
-      : CYCLE_DURATION_DAYS);
+  const visibleDays = getChartVisibleDays(displayConfig, {
+    isFullScreen, orientation: visualOrientation, standardInlineDays: CYCLE_DURATION_DAYS,
+  });
   let scrollStart = 0;
 
   if (visualOrientation !== 'landscape') {
@@ -1408,6 +1429,21 @@ const rotatedDrawerStyle = applyRotation
               </Button>
             </div>
             <div className="min-h-0 space-y-3 overflow-y-auto pr-1">
+              <button type="button" className="w-full rounded-2xl border border-rose-100 bg-rose-50/30 p-4 text-left text-sm font-semibold text-slate-700"
+                onClick={() => { setCustomizationOpen(true); setSettingsOpen(false); }}>
+                Personalizar gráfica
+              </button>
+              {(!hasThermalCurve || temporaryCurve) && (
+                <button type="button" className="w-full rounded-2xl border border-rose-100 p-4 text-left text-sm text-[#704554]"
+                  disabled={temperatureRiseEditing || fertileStartEditing}
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    if (temporaryCurve) { setTemporaryCurve(false); setShowManualBaseline(false); setShowInterpretation(false); }
+                    else requestCurveAction(() => setShowInterpretation(true));
+                  }}>
+                  {temporaryCurve ? 'Volver a mi vista guardada' : 'Consultar interpretación con curva'}
+                </button>
+              )}
                             <button
                 type="button"
                 className="w-full rounded-2xl border border-rose-100/70 bg-rose-50/30 p-4 text-left shadow-[0_6px_18px_rgba(104,72,86,0.08)] transition hover:border-rose-200 hover:bg-rose-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
@@ -1990,6 +2026,7 @@ const rotatedDrawerStyle = applyRotation
     setPhaseEducationOverlay(null);
   }, []);
   const toggleInterpretation = () => {
+    if (!hasThermalCurve) { setCurveRequest(() => () => setShowInterpretation(true)); return; }
     setShowInterpretation((current) => {
       const next = !current;
       if (!next) {
@@ -2000,11 +2037,11 @@ const rotatedDrawerStyle = applyRotation
     });
   };
   useEffect(() => {
-    if (!showInterpretation && (phaseOverlay || phaseEducationOverlay)) {
+    if ((!showInterpretation || !hasThermalCurve) && (phaseOverlay || phaseEducationOverlay)) {
       setPhaseOverlay(null);
       setPhaseEducationOverlay(null);
     }
-  }, [phaseEducationOverlay, phaseOverlay, showInterpretation]);
+  }, [phaseEducationOverlay, phaseOverlay, showInterpretation, hasThermalCurve]);
   useEffect(() => {
     if (!phaseOverlay) return undefined;
 
@@ -2601,15 +2638,16 @@ const isManualFertile =
           isLandscapeFullscreen={isLandscapeFullscreen}
           showBackToCycleRecords={showBackToCycleRecords}
           targetCycleId={targetCycle.id}
-          showInterpretation={showInterpretation}
-          showManualBaseline={showManualBaseline}
+          showInterpretation={hasThermalCurve && showInterpretation}
+          showManualBaseline={hasThermalCurve && showManualBaseline}
           onToggleInterpretation={handleInterpretationClick}
-          onToggleManualBaseline={() => setShowManualBaseline((prev) => !prev)}
+          onToggleManualBaseline={() => requestCurveAction(() => setShowManualBaseline((prev) => hasThermalCurve ? !prev : true))}
           onInterpretationPointerUp={handleInterpretationPointerUp}
           onToggleFullScreen={handleToggleFullScreen}
           onToggleSettings={toggleSettings}
         />
         <FertilityChart
+          displayConfig={displayConfig}
           data={mergedData}
           isFullScreen={isFullScreen}
           orientation={orientation}
@@ -2624,7 +2662,7 @@ const isManualFertile =
           cycleId={targetCycle.id}
           initialScrollIndex={scrollStart}
           visibleDays={visibleDays}
-          showInterpretation={showInterpretation}
+          showInterpretation={hasThermalCurve && showInterpretation}
           showManualBaseline={showManualBaseline}
           reduceMotion={true}
           forceLandscape={forceLandscape}
@@ -2703,6 +2741,16 @@ const isManualFertile =
           viewport={viewport}
         />
 
+        {customizationOpen && <ChartCustomizationSheet value={chartSettings.chartDisplay}
+          onApply={applyChartDisplay} onClose={() => setCustomizationOpen(false)} viewport={viewport} isRotated={applyRotation} />}
+        {curveRequest && <ChartDisplaySheetFrame title="Consultar con curva" description="Muestra temporalmente la curva para consultar sus indicadores de fertilidad o trabajar sobre ella. Tu vista guardada se conserva."
+          viewport={viewport} isRotated={applyRotation} onClose={() => setCurveRequest(null)}
+          footer={<div className="flex gap-2 text-sm">
+            <button type="button" className="flex-1 rounded-xl border p-2.5" onClick={() => setCurveRequest(null)}>Cancelar</button>
+            <button type="button" className="flex-1 rounded-xl bg-[#d85c70] p-2.5 text-white" onClick={() => {
+              setTemporaryCurve(true); curveRequest(); setCurveRequest(null);
+            }}>Mostrar curva temporalmente</button>
+          </div>} />}
         <InterpretationSettingsDialog
           open={interpretationSettingsOpen || temperatureRiseEditing || fertileStartEditing}
           editing={temperatureRiseEditing || fertileStartEditing}
@@ -2727,7 +2775,7 @@ const isManualFertile =
                 Boolean(temperatureRiseDraft.firstHighIsoDate)
           }
           onClose={() => setInterpretationSettingsOpen(false)}
-          onStartEdit={handleStartTemperatureRiseEdit}
+          onStartEdit={() => requestCurveAction(handleStartTemperatureRiseEdit)}
           onCancelEdit={handleCancelTemperatureRiseEdit}
           onSaveEdit={handleSaveTemperatureRiseEdit}
           onResetAuto={handleResetTemperatureRiseAuto}
@@ -2739,7 +2787,7 @@ const isManualFertile =
               Number.isInteger(automaticTemperatureRiseMetrics?.ovulationDetails?.infertileStartIndex)
             )
           }
-          onStartFertileStartEdit={handleStartFertileStartEdit}
+          onStartFertileStartEdit={() => requestCurveAction(handleStartFertileStartEdit)}
           onCancelFertileStartEdit={handleCancelFertileStartEdit}
           onSaveFertileStartEdit={handleSaveFertileStartEdit}
           onResetFertileStartAuto={handleResetFertileStartAuto}

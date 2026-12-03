@@ -24,6 +24,7 @@ const ChartTooltip = ({
   onToggleRelations,
   currentPeakIsoDate,
   showRelationsRow = false,
+  expandText = false,
 }) => {
   if (!point) return null;
 
@@ -349,7 +350,7 @@ const tooltipCellStyles = {
         className="origin-top-left"
         style={{ transform: `scale(${scale})`, width: baseWidth, minHeight: baseMinHeight }}
       >
-        <div className="relative overflow-hidden rounded-[20px] border border-[#E5D3DB] bg-gradient-to-b from-white to-[#FFFAFC] p-3 shadow-[0_0_0_1px_#FFFFFFB3,0_8px_24px_rgba(112,69,84,0.16),0_2px_6px_rgba(142,89,120,0.08)]">
+        <div style={expandText ? { maxHeight: Math.max(100, (viewportHeight - 20) / scale), overflowY: 'auto' } : undefined} className="relative overflow-hidden rounded-[20px] border border-[#E5D3DB] bg-gradient-to-b from-white to-[#FFFAFC] p-3 shadow-[0_0_0_1px_#FFFFFFB3,0_8px_24px_rgba(112,69,84,0.16),0_2px_6px_rgba(142,89,120,0.08)]">
           <div className="mb-2 flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
   <h3
@@ -463,7 +464,7 @@ const tooltipCellStyles = {
                   disabled={!onEdit && !onOpenMucus}
                 >
                   <Droplets className={cn('h-4 w-4 shrink-0', tooltipCellStyles.sensation.icon)} />
-                  <span className={cn('min-w-0 flex-1 truncate font-semibold leading-tight', tooltipCellStyles.sensation.value)}>
+                  <span className={cn('min-w-0 flex-1 font-semibold leading-tight', expandText ? 'whitespace-pre-wrap break-words' : 'truncate', tooltipCellStyles.sensation.value)}>
                     {mucusSensation || '-'}
                   </span>
                 </motion.button>
@@ -479,7 +480,7 @@ const tooltipCellStyles = {
                   disabled={!onEdit && !onOpenMucus}
                 >
                   <Circle className={cn('h-4 w-4 shrink-0', tooltipCellStyles.appearance.icon)} />
-                  <span className={cn('min-w-0 flex-1 truncate font-semibold leading-tight', tooltipCellStyles.appearance.value)}>
+                  <span className={cn('min-w-0 flex-1 font-semibold leading-tight', expandText ? 'whitespace-pre-wrap break-words' : 'truncate', tooltipCellStyles.appearance.value)}>
                     {mucusAppearance || '-'}
                   </span>
                 </motion.button>
@@ -498,7 +499,7 @@ const tooltipCellStyles = {
                     <FileText className={cn('h-4 w-4 shrink-0', tooltipCellStyles.observations.icon)} />
                     <span
                       className={cn(
-                        'min-w-0 flex-1 truncate font-semibold leading-tight',
+                        'min-w-0 flex-1 font-semibold leading-tight', expandText ? 'whitespace-pre-wrap break-words' : 'truncate',
                         tooltipCellStyles.observations.value
                       )}
                     >

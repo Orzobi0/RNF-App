@@ -181,7 +181,8 @@ export function drawChartCanvas({
     areaH,
   } = drawState.graph;
 
-  if (!canvas || chartWidth <= 0 || contentHeight <= 0 || areaW <= 0 || areaH <= 0) {
+  const hasThermalCurve = (renderModel?.thermalMode ?? 'curve') === 'curve';
+  if (!canvas || chartWidth <= 0 || contentHeight <= 0 || areaW <= 0 || (hasThermalCurve && areaH <= 0)) {
     return;
   }
 
@@ -238,6 +239,7 @@ export function drawChartCanvas({
     padding: effectivePadding,
     graphBottomY: effectiveGraphBottomY,
   });
+  if (hasThermalCurve) {
   ctx.save();
   addTopRoundedRectPath(effectivePadding.left, effectivePadding.top, areaW, areaH, boardRadius);
   ctx.clip();
@@ -325,6 +327,7 @@ export function drawChartCanvas({
     isWithinTemperaturePlotArea,
   });
   ctx.restore();
+  }
   ctx.save();
   addBottomRoundedRectPath(effectivePadding.left, effectiveGraphBottomY, areaW, rowsContentHeight, boardRadius);
   ctx.clip();

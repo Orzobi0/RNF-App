@@ -394,3 +394,57 @@ Comprobaciones realizadas por Codex: parsing de los archivos fuente modificados,
 - Comparar orden de foco y desbloqueo Radix en APK real, fuentes grandes y pantallas pequeñas. El navegador simula eventos IME y reserva nativa; no prueba el plugin App, el teclado del sistema, el rendimiento del hardware ni el compositor Android.
 
 Se mantienen pendientes AND-05/05B y la matriz AND-07. No se han modificado RNF, persistencia, Firebase, BLE ni exportación PDF.
+
+
+## GRAF-01: personalización de la gráfica, fase 1
+
+Implementado localmente en `nov26` el 3/12/2026, **pendiente de validación por el usuario**. Se conserva la maqueta HTML local previa. Las comprobaciones físicas satisfactorias de la gráfica anterior son la referencia; esta tanda no da por validado el nuevo aspecto ni cierra AND-05C.
+
+### Decisiones de implementación
+
+- `chartDisplay` se normaliza al leer y escribir mediante el sistema existente de preferencias de AuthContext. No hay colecciones, consultas por ciclo ni cambios de infraestructura. Se aceptan preferencias ausentes y el identificador de un preset como forma abreviada; valores inválidos vuelven a límites/defaults seguros. El modelo versionado incluye modo térmico, días por orientación, proporción de curva, pesos de las tres filas y tamaño de texto, sin controles avanzados.
+- Estándar usa el algoritmo anterior, con 8 días vertical, 20 horizontal fullscreen y 28 horizontal fuera de fullscreen. No se convierte a porcentajes. Los demás presets tienen objetivos 5/12 o 4/12; el mínimo de anchura de celda protege la legibilidad y puede reducir los días completos visibles en superficies estrechas. Equilibrada dedica aproximadamente el 40 % útil a la curva, con mínimo de 160 px. Las filas de texto comparten el resto por pesos iguales y un mínimo de tres interlíneas; si no cabe, se permite el scroll vertical existente. Relaciones conserva su espacio adicional desplazable.
+- El layout proporciona centros y rectángulos a Canvas, SVG y leyenda. Se conserva la leyenda izquierda y la política existente de insets; sin curva se retira únicamente el margen del eje térmico derecho ausente. Las vistas nuevas reservan arriba 32 px de composición para la etiqueta existente del ciclo, sin cambiar el viewport. El cálculo de visibilidad de bloques utiliza el paso real de las columnas nuevas. DPR, bloques, overscan y pintura memorizada permanecen en sus componentes actuales.
+- Numeric lee exclusivamente `displayTemperature`. No selecciona otra medición ni vuelve a calcular temperaturas. Mantiene grados Celsius, como la curva/tooltip actuales (la preferencia histórica `units` no implementa conversión en estos consumidores). Vacío muestra raya; futuro queda sin valor; el descarte usa el tachado y la corrección el punto ámbar del tooltip existente. El valor íntegro, el origen y la gestión de mediciones siguen accesibles desde el día. Hidden no dibuja valores. Ninguno reserva espacio térmico ni dibuja cuadrícula, curva, puntos o ejes térmicos.
+- La información de interpretación sigue en su representación original: el ojo/línea base y las acciones de edición que necesitan curva ofrecen **Mostrar curva temporalmente**. En Ajustes también aparecen **Consultar interpretación con curva** y, durante esa consulta, **Volver a mi vista guardada**. No se guarda el cambio temporal. No se han diseñado bandas, colores de fases ni indicadores RNF alternativos para la tabla; si se desean visibles simultáneamente sin curva, su diseño requiere acuerdo previo.
+- El bottom sheet reutiliza Radix, `useBackClose` y la retención de superficie de ChartPage. El borrador reside en el componente de selección y no llega al renderizador. Aplicar guarda una única configuración; cancelar/cerrar descarta el borrador. Las miniaturas SVG proceden directamente de las cuatro tarjetas de la maqueta. El ancla fraccionaria de AND-05C se conserva; al confirmar una vista se mantiene visible el último día consultado si seguía dentro del tramo visible.
+- En las vistas nuevas, el texto usa la anchura real y las líneas que caben en cada fila, sin recorte previo de palabras ni reducción automática de fuente. La caché incluye tamaño, anchura, interlínea, altura y máximo de líneas. El tooltip permite texto completo con scroll propio; Estándar mantiene el tooltip anterior. PDF/PNG siguen el layout anterior, incluso si se pasa una configuración personalizada al renderizador de exportación.
+
+### Archivos de esta fase
+
+| Área | Archivos |
+| --- | --- |
+| Configuración y geometría | `src/chart/core/chartDisplayConfig.js`, `computePersonalizedLayout.js`, `computeChartLayout.js`, `buildChartRenderModel.js`, `resolveDisplayScroll.js` |
+| Integración | `src/pages/ChartPage.jsx`, `src/hooks/useFertilityChart.js`, `src/components/FertilityChart.jsx`, `src/lib/preferences/index.js` |
+| Presentación | `src/chart/renderers/canvas/drawBottomRows.js`, `drawChartCanvas.js`, `src/components/chartElements/ChartLeftLegend.jsx`, `ChartTooltip.jsx`, `ChartCustomizationSheet.jsx` |
+| Miniaturas | `src/assets/chart-presets/standard.svg`, `balanced.svg`, `mucus.svg`, `mucusTemperature.svg` |
+| Pruebas | `scripts/chart-display.test.mjs`, `scripts/fixtures/chart-standard-layout.json`, `scripts/chart-geometry-browser.test.mjs` |
+| Seguimiento | `docs/PENDIENTES.md`, `docs/android-staging.md` |
+
+Revisados también ChartHitLayer, ChartDynamicOverlay, ChartRightStickyTempLegend y FertilityChartCanvasOverlay: los dos primeros ya consumen el modelo, la leyenda derecha se monta únicamente con curva y la capa estática recibe el modelo estable sin incorporar estado del borrador.
+
+### Comprobaciones y comandos
+
+Resultado: **13/13 pruebas unitarias dirigidas correctas**. Ejecutado únicamente el test unitario dirigido (normalización/persistencia del modelo, ocho geometrías históricas exactas de Estándar, objetivos por orientación, filas compartidas, exportación, parámetros individuales, leyenda SVG, temperatura efectiva/corrección/descarte/vacío/futuro, texto/caché, omisión de dibujantes térmicos, ancla del día, borrador aislado y parsing de los archivos). El fixture de Estándar se obtuvo del código de HEAD anterior a esta implementación. También se comprueba sintaxis del script de navegador y whitespace del diff. No son pruebas físicas ni una comprobación de rendimiento en navegador.
+
+```powershell
+node --test scripts/chart-display.test.mjs
+node --check scripts/chart-geometry-browser.test.mjs
+git diff --check
+```
+
+Regresión de navegador **preparada, no ejecutada**: usa la página real con cuenta y ciclo sintéticos; comprueba cuatro vistas, cero repintados al abrir/elegir/cancelar, conservación del día y curva temporal sin cambiar la preferencia. Reutiliza el arnés de AND-05C, incluido el contador real de Canvas. Compila el arnés JSX/CSS en memoria al ejecutarlo; no genera un build de la aplicación ni necesita Firebase. Ejecutar por separado cuando el usuario valide:
+
+```powershell
+$env:CHART_DISPLAY='1'
+node scripts/chart-geometry-browser.test.mjs
+Remove-Item Env:CHART_DISPLAY
+
+# Ciclo largo para comprobar visibilidad de bloques con columnas anchas:
+$env:CHART_DISPLAY='1'
+$env:CHART_DAYS='365'
+node scripts/chart-geometry-browser.test.mjs
+Remove-Item Env:CHART_DISPLAY,Env:CHART_DAYS
+```
+
+Pendiente: comparar las cuatro vistas y los tres modos en 320/360/390/430 px, fullscreen y horizontal sin fullscreen; textos largos y tooltip desplazable; símbolos, pico/postpico, relaciones y días sin mediciones; lectura de unidades/indicadores; guardado fallido, recarga y cambio de cuenta; Cancelar, cierre exterior, Atrás/IME y giro con el panel abierto; consulta de interpretación/edición y retorno a la preferencia guardada. Verificar los ciclos 28/90/230/365 en Android e iPhone y repetir AND-05C según sus comandos anteriores. No se han ejecutado baterías generales, servidores, builds, Capacitor sync, compilación Android, commit, push, merge ni deploy.

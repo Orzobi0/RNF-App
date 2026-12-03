@@ -208,6 +208,8 @@ export const buildChartRenderModel = ({
   });
 
   return {
+    displayConfig: layout?.displayConfig ?? null,
+    thermalMode: layout?.displayConfig?.thermalMode ?? 'curve',
     dimensions: layout?.dimensions ?? {},
     padding,
     graph: {

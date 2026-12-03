@@ -1,3 +1,4 @@
+import { CHART_ROW_SURFACES } from '../../core/chartDisplayConfig';
 import { getSymbolAppearance, getSymbolColorPalette } from '@/config/fertilitySymbols';
 import {
   OBSERVATION_COLOR,
@@ -46,6 +47,7 @@ export const drawBottomRows = ({
   isWithinTemperaturePlotArea,
 }) => {
   const rows = renderModel?.rows ?? {};
+  const personalized = Boolean(rows.personalized);
   const baseRowLineHeight = rows.rowLineHeight ?? bottomRowsResponsiveFontSize(0.95);
   const rowH = rows.rowH ?? Math.max(textRowHeight || 1, Math.floor((rowsZoneHeight || 0) / (isFullScreen ? 10 : 8)));
   const rowLineHeight = exportMode
@@ -80,7 +82,7 @@ export const drawBottomRows = ({
   const rowWidth = chartWidth - padding.left - padding.right;
   const cellWidth = totalPoints > 0 ? rowWidth / totalPoints : rowWidth;
   const cellTextPadding = Math.min(12, Math.max(4, cellWidth * 0.12));
-  const availableTextWidth = Math.max(0, cellWidth - cellTextPadding * 2);
+  let availableTextWidth = Math.max(0, cellWidth - cellTextPadding * 2);
   const baseSensationFontSize = bottomRowsResponsiveFontSize(1);
   const baseAppearanceFontSize = bottomRowsResponsiveFontSize(1);
   const baseObservationFontSize = bottomRowsResponsiveFontSize(1);
@@ -102,22 +104,24 @@ export const drawBottomRows = ({
     ) + responsiveFontSize(0.8);
     return Math.max(1, Math.ceil(minLabelWidth / dayWidth));
   })();
-  const getCachedLines = (cacheKey, text, fallback, baseFontSize, smallFontSize) => {
+  const getCachedLines = (cacheKey, text, fallback, baseFontSize, smallFontSize, blockHeight) => {
+    const maxLines = personalized ? Math.max(1, Math.floor((blockHeight - 12) / rowLineHeight)) : 3;
+    cacheKey += `-${maxLines}-${rowLineHeight}-${blockHeight}-${personalized}`;
     const existing = textLayoutCache?.get(cacheKey);
     if (existing) return existing;
     const base = splitTextLinesByWidth(text, {
       maxWidth: availableTextWidth,
-      maxLines: 3,
+      maxLines,
       fontSize: baseFontSize,
       fallback,
       measureTextWidth,
     });
     const shouldUseSmallFont =
-      Boolean(base[2]) && String(base[2]).trim().endsWith('...');
+      !personalized && Boolean(base[2]) && String(base[2]).trim().endsWith('...');
     const lines = shouldUseSmallFont
       ? splitTextLinesByWidth(text, {
         maxWidth: availableTextWidth,
-        maxLines: 3,
+        maxLines,
         fontSize: smallFontSize,
         fallback,
         measureTextWidth,
@@ -141,18 +145,43 @@ export const drawBottomRows = ({
   const appearanceColor = '#2e6f5b';
   const observationColor = resolveCssColor(OBSERVATION_COLOR, '#8b5cf6');
 
+  if (personalized) {
+    ctx.save();
+    for (const [key, surface] of Object.entries(CHART_ROW_SURFACES)) {
+      const block = rows.blocks[key];
+      if (!block) continue;
+      ctx.fillStyle = surface.fill;
+      ctx.fillRect(padding.left, block.top, rowWidth, block.height);
+      ctx.beginPath();
+      ctx.moveTo(padding.left, block.top);
+      ctx.lineTo(chartWidth - padding.right, block.top);
+      ctx.strokeStyle = '#E7D9DF';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#DBE4E4';
+    ctx.lineWidth = 0.6;
+    for (const day of (renderModel?.days ?? []).slice(visibleStartIndex, visibleEndIndex + 1)) {
+      ctx.beginPath(); ctx.moveTo(day.left, graphBottomY); ctx.lineTo(day.left, renderModel.dimensions.scrollableContentHeight); ctx.stroke();
+    }
+    ctx.restore();
+  }
   for (let index = visibleStartIndex; index <= visibleEndIndex; index += 1) {
     const point = points[index];
     if (!point) continue;
     const x = xs[index];
     if (!Number.isFinite(x)) continue;
 
+    if (personalized) {
+      const width = Math.max(0, point.width || cellWidth);
+      availableTextWidth = Math.max(0, width - Math.min(12, Math.max(4, width * 0.12)) * 2);
+    }
     const y = ysTemp[index];
     const shouldConsiderForManualMode = typeof isPointEligibleForManualMode === 'function'
       ? isPointEligibleForManualMode(point, index)
       : true;
     const matchesManualBaseline =
-      manualModeEnabled &&
+      (renderModel?.thermalMode ?? 'curve') === 'curve' && manualModeEnabled &&
       shouldConsiderForManualMode &&
       Number.isFinite(manualBaselineTemp) &&
       Number.isFinite(point?.displayTemperature) &&
@@ -169,6 +198,25 @@ export const drawBottomRows = ({
     }
 
     const isFuture = Boolean(point.isFuture);
+    if (rows.temperatureRowY != null && !isFuture) {
+      const thermal = renderModel?.temperaturesByIndex?.[index];
+      const value = point.displayTemperature;
+      const ignored = point.ignored || (point.use_corrected && value !== thermal?.correctedValue);
+      const label = Number.isFinite(value) ? `${value.toFixed(2).replace('.', ',')}°` : '–';
+      drawText({ ctx, text: label, x, y: rows.temperatureRowY, fontSize: baseSensationFontSize, color: ignored ? '#9CA3AF' : CHART_ROW_SURFACES.temperature.color });
+      // Reuse the tooltip's strikethrough and amber correction dot, including
+      // both indicators when the effective corrected measurement is discarded.
+      if (Number.isFinite(value) && ignored) {
+        const width = measureTextWidth(label, buildFontString(baseSensationFontSize, 700));
+        ctx.save(); ctx.beginPath();
+        ctx.moveTo(x - width / 2, rows.temperatureRowY); ctx.lineTo(x + width / 2, rows.temperatureRowY);
+        ctx.strokeStyle = '#9CA3AF'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+      }
+      if (Number.isFinite(value) && thermal?.hasCorrection) {
+        ctx.save(); ctx.beginPath(); ctx.arc(x, rows.temperatureRowY + 11, 2.3, 0, Math.PI * 2);
+        ctx.fillStyle = '#F59E0B'; ctx.fill(); ctx.restore();
+      }
+    }
     const isTodayPoint = Boolean(point.isToday);
     const textFill = isTodayPoint ? TODAY_HIGHLIGHT_COLOR : '#60666f';
     const shouldRenderXLabel = !autoLabelStep || index % labelStep === 0 || index === totalPoints - 1;
@@ -308,17 +356,17 @@ if (strokeColor) {
 
     const sensText = exportMode
       ? (point.mucus_sensation ?? '')
-      : isFullScreen
+      : isFullScreen && !personalized
         ? limitWords(point.mucusSensation ?? point.mucus_sensation, 2, isFuture ? '' : '-')
         : (point.mucusSensation ?? point.mucus_sensation);
     const aparText = exportMode
       ? (point.mucus_appearance ?? '')
-      : isFullScreen
+      : isFullScreen && !personalized
         ? limitWords(point.mucusAppearance ?? point.mucus_appearance, 2, isFuture ? '' : '-')
         : (point.mucusAppearance ?? point.mucus_appearance);
     const obsText = exportMode
       ? (point.observations ?? '')
-      : isFullScreen
+      : isFullScreen && !personalized
         ? limitWords(point.observations, 2, '')
         : point.observations;
     const pointKey = `${point.isoDate || point.id || index}`;
@@ -327,21 +375,24 @@ if (strokeColor) {
       sensText,
       isFuture ? '' : '-',
       baseSensationFontSize,
-      smallSensationFontSize
+      smallSensationFontSize,
+      rows.blocks?.sensation?.height
     );
     const aparRes = getCachedLines(
       `${pointKey}-apar-${availableTextWidth}-${baseAppearanceFontSize}-${smallAppearanceFontSize}-${aparText ?? ''}`,
       aparText,
       isFuture ? '' : '-',
       baseAppearanceFontSize,
-      smallAppearanceFontSize
+      smallAppearanceFontSize,
+      rows.blocks?.appearance?.height
     );
     const obsRes = getCachedLines(
       `${pointKey}-obs-${availableTextWidth}-${baseObservationFontSize}-${smallObservationFontSize}-${obsText ?? ''}`,
       obsText,
       '',
       baseObservationFontSize,
-      smallObservationFontSize
+      smallObservationFontSize,
+      rows.blocks?.observations?.height
     );
     const drawMultiline = (lines, xValue, yValue, fontSize, color) => {
       lines.forEach((line, offset) => {

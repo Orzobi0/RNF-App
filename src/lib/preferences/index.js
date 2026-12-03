@@ -1,3 +1,4 @@
+import { normalizeChartDisplayConfig } from '../../chart/core/chartDisplayConfig.js';
 const COMBINE_MODE_OPTIONS = new Set(['estandar']);
 
 export const createDefaultFertilityStartConfig = () => ({
@@ -6,6 +7,7 @@ export const createDefaultFertilityStartConfig = () => ({
 });
 
 export const PREFERENCE_DEFAULTS = {
+  chartDisplay: normalizeChartDisplayConfig(),
   theme: 'light',
   units: 'metric',
   preferredTemperatureTime: '',
@@ -22,6 +24,7 @@ export const PREFERENCE_DEFAULTS = {
 };
 
 export const PREFERENCES_UI_FIELDS = [
+  'chartDisplay',
   'preferredTemperatureTime',
   'cpmMode',
   'manualCpm',
@@ -110,6 +113,8 @@ const normalizeNumberOrNull = (value) => {
 
 export const normalizePreferenceValue = (key, value, currentPreferences = PREFERENCE_DEFAULTS) => {
   switch (key) {
+    case 'chartDisplay':
+      return normalizeChartDisplayConfig(value);
     case 'lastSeenWhatsNewVersion':
       return typeof value === 'string' ? value : '';
     case 'preferredTemperatureTime':

@@ -3,6 +3,7 @@ import computePeakStatuses from '@/lib/computePeakStatuses';
 import { normalizePeakStatus } from '@/chart/core/peakStatusUtils';
 import { buildChartRenderModel } from '@/chart/core/buildChartRenderModel';
 import { computeChartLayout } from '@/chart/core/computeChartLayout';
+import { isLegacyChartDisplay, normalizeChartDisplayConfig } from '@/chart/core/chartDisplayConfig';
 import {
   calculateTodayIndex,
   getCorrectedPriorityWarnings,
@@ -398,6 +399,7 @@ export const useFertilityChart = (
   temperatureRiseOverride = null,
   fertileStartOverride = null,
   measuredViewport = null,
+  displayConfig = null,
 ) => {
       const chartRef = useRef(null);
       const tooltipRef = useRef(null);
@@ -884,10 +886,19 @@ if (isFullScreen) {
       
       const tempRange = tempMax - tempMin;
       
+      const personalizedLayout = !exportMode && !isLegacyChartDisplay(normalizeChartDisplayConfig(displayConfig));
+      // Custom columns are derived from the viewport, not the legacy total width.
+      // Keep that irrelevant width update out of the paint dependencies on Apply.
+      const effectiveWidth = personalizedLayout ? dimensions.viewportWidth : dimensions.width;
+      const layoutDimensions = useMemo(() => ({
+        width: effectiveWidth, height: dimensions.height,
+        viewportWidth: dimensions.viewportWidth, viewportHeight: dimensions.viewportHeight,
+      }), [effectiveWidth, dimensions.height, dimensions.viewportWidth, dimensions.viewportHeight]);
       const chartLayout = useMemo(
         () =>
           computeChartLayout({
-            dimensions,
+            dimensions: layoutDimensions,
+            displayConfig,
             isFullScreen,
             orientation,
             forceLandscape,
@@ -901,7 +912,8 @@ if (isFullScreen) {
             tempMax,
           }),
         [
-          dimensions,
+          layoutDimensions,
+          displayConfig,
           isFullScreen,
           orientation,
           forceLandscape,
@@ -1093,6 +1105,7 @@ const dy = adjustedClientY - cy;
         tooltipRef,
         dimensions: {
           ...dimensions,
+          width: chartLayout.chartWidth,
           // chartContentHeight: altura total del SVG cuando hay RS (para scroll vertical interno)
           contentHeight: chartContentHeight,
           scrollableContentHeight,

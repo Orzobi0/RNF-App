@@ -1,3 +1,5 @@
+import { normalizeChartDisplayConfig, isLegacyChartDisplay } from './chartDisplayConfig';
+import { computePersonalizedLayout } from './computePersonalizedLayout';
 const BASE_FONT_SIZE = 9;
 const GRAPH_BOTTOM_LIFT_ROWS = 1.5;
 
@@ -184,6 +186,7 @@ export const computeDayBounds = ({ index, dayXs, chartWidth, padding }) => {
 
 export const computeChartLayout = ({
   dimensions = {},
+  displayConfig = null,
   isFullScreen,
   orientation,
   forceLandscape,
@@ -327,7 +330,7 @@ export const computeChartLayout = ({
     bottomRowsResponsiveFontSize,
   });
 
-  return {
+  const legacy = {
     dimensions: {
       chartWidth,
       chartHeight: chartContentHeight,
@@ -380,4 +383,7 @@ export const computeChartLayout = ({
       graphBottomLiftRows: GRAPH_BOTTOM_LIFT_ROWS,
     },
   };
+  const config = normalizeChartDisplayConfig(exportMode ? null : displayConfig);
+  if (exportMode || isLegacyChartDisplay(config)) return legacy;
+  return computePersonalizedLayout(legacy, config, { dataPointCount, visibleDays, showRelationsRow, tempMin, tempMax, isFullScreen });
 };

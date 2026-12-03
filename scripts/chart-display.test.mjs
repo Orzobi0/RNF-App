@@ -1,0 +1,219 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import * as dateFns from 'date-fns';
+import { transform } from 'esbuild';
+import { loadFrontend, hooks } from './helpers/load-frontend.mjs';
+import * as config from '../src/chart/core/chartDisplayConfig.js';
+import * as preferences from '../src/lib/preferences/index.js';
+import { computePersonalizedLayout } from '../src/chart/core/computePersonalizedLayout.js';
+import { resolveDisplayScroll } from '../src/chart/core/resolveDisplayScroll.js';
+import * as canvasUtils from '../src/chart/renderers/canvas/canvasUtils.js';
+import * as symbols from '../src/config/fertilitySymbols.js';
+import { normalizeTemp } from '../src/chart/core/temperatureUtils.js';
+
+const { computeChartLayout, computeRowsLayout } = await loadFrontend('src/chart/core/computeChartLayout.js', { ...config, computePersonalizedLayout }, ['computeChartLayout', 'computeRowsLayout']);
+const { buildChartRenderModel } = await loadFrontend('src/chart/core/buildChartRenderModel.js', { ...dateFns, normalizeTemp }, ['buildChartRenderModel']);
+const fixtures = JSON.parse(await readFile(new URL('./fixtures/chart-standard-layout.json', import.meta.url)));
+const input = fixtures[0].input;
+const makeLayout = (preset, options = {}) => computeChartLayout({ ...input, visibleDays: config.CHART_PRESETS[preset].days.portrait, displayConfig: config.normalizeChartDisplayConfig(preset), ...options });
+const makeModel = (preset, dataPoints = []) => buildChartRenderModel({ layout: makeLayout(preset), dataPoints, tempMin: 36.1, tempMax: 37.5, tempRange: 1.4, today: new Date(2026, 11, 3) });
+
+test('missing, old and malformed preferences normalize deterministically without changing other preferences', () => {
+  for (const value of [undefined, null, false, 32, {}, { preset: '__proto__', thermalMode: 'invalid' }]) {
+    assert.deepEqual(config.normalizeChartDisplayConfig(value), config.normalizeChartDisplayConfig('standard'));
+  }
+  for (const preset of Object.keys(config.CHART_PRESETS)) {
+    const normalized = config.normalizeChartDisplayConfig(preset);
+    assert.deepEqual(config.normalizeChartDisplayConfig(normalized), normalized);
+    const stored = preferences.normalizeStoredPreferences({ chartDisplay: preset, showRelationsRow: false, manualCpm: 7 });
+    assert.equal(stored.chartDisplay.preset, preset);
+    assert.equal(stored.showRelationsRow, false);
+    assert.equal(stored.manualCpm, 7);
+    const patch = preferences.normalizePreferencePatch({ chartDisplay: normalized }, stored);
+    assert.deepEqual(Object.keys(patch.normalizedPatch), ['chartDisplay']);
+    assert.equal(patch.hasFertilityUpdate, false);
+  }
+  const invalid = config.normalizeChartDisplayConfig({ preset: 'balanced', days: { portrait: 0, landscape: Infinity }, curveRatio: NaN, rowWeights: { sensation: -5 }, textSize: 'small' });
+  assert.equal(invalid.days.portrait, 2);
+  assert.equal(invalid.days.landscape, 12);
+  assert.equal(invalid.curveRatio, 0.4);
+  assert.equal(invalid.rowWeights.sensation, 0.25);
+  assert.equal(invalid.textSize, 12);
+});
+
+test('Estándar exactly matches pre-change geometry in eight orientation/fullscreen/relations cases', () => {
+  for (const { input, expected } of fixtures) {
+    for (const displayConfig of [undefined, config.normalizeChartDisplayConfig('standard')]) {
+      assert.deepEqual(JSON.parse(JSON.stringify(computeChartLayout({ ...input, displayConfig }))), expected);
+    }
+  }
+});
+
+test('visible day targets retain standard inline landscape and use custom orientation targets', () => {
+  for (const [preset, portrait, landscape] of [['standard', 8, 20], ['balanced', 5, 12], ['mucus', 4, 12], ['mucusTemperature', 4, 12]]) {
+    assert.equal(config.getChartVisibleDays(preset, { orientation: 'portrait' }), portrait);
+    assert.equal(config.getChartVisibleDays(preset, { orientation: 'landscape', isFullScreen: true }), landscape);
+    assert.equal(config.getChartVisibleDays(preset, { orientation: 'portrait', forceLandscape: true, isFullScreen: true }), landscape);
+    assert.equal(config.getChartVisibleDays(preset, { orientation: 'landscape', isFullScreen: false }), preset === 'standard' ? 28 : 12);
+  }
+});
+
+test('custom geometry shares row rectangles, frees all curve space and preserves safe-area padding', () => {
+  for (const preset of ['balanced', 'mucus', 'mucusTemperature']) for (const height of [260, 640]) for (const showRelationsRow of [false, true]) {
+    const layout = makeLayout(preset, { dimensions: { ...input.dimensions, height, viewportHeight: height }, showRelationsRow });
+    const { rows } = layout;
+    assert.equal(layout.padding.left, computeChartLayout(input).padding.left);
+    assert.equal(layout.padding.right, preset === 'balanced' ? computeChartLayout(input).padding.right : 8);
+    const blocks = Object.values(rows.blocks);
+    blocks.slice(1).forEach((block, i) => assert.equal(block.top, blocks[i].bottom));
+    for (const [key, center] of [['sensation', rows.mucusSensationRowY], ['appearance', rows.mucusAppearanceRowY], ['observations', rows.observationsRowY]]) {
+      assert.equal(center, rows.blocks[key].center);
+      assert.ok(rows.blocks[key].height >= rows.rowLineHeight * 3 - 1e-8);
+    }
+    assert.equal(rows.blocks.relations != null, showRelationsRow);
+    assert.equal(rows.temperatureRowY != null, preset === 'mucusTemperature');
+    if (preset === 'balanced') assert.equal(layout.chartAreaHeight, Math.max(160, (height - layout.padding.top) * 0.4));
+    else {
+      assert.equal(layout.graphBottomY, layout.padding.top);
+      assert.equal(layout.chartAreaHeight, 0);
+      assert.equal(layout.effectiveChartAreaHeight, 0);
+    }
+    const model = buildChartRenderModel({ layout });
+    assert.equal(model.rows, rows);
+    assert.equal(model.graph.graphBottomY, layout.graphBottomY);
+  }
+});
+
+test('export always retains the existing layout regardless of saved presentation', () => {
+  for (const preset of Object.keys(config.CHART_PRESETS)) {
+    const expected = computeChartLayout({ ...input, exportMode: true });
+    const actual = makeLayout(preset, { visibleDays: input.visibleDays, exportMode: true });
+    assert.deepEqual(JSON.parse(JSON.stringify(actual)), JSON.parse(JSON.stringify(expected)));
+  }
+});
+
+test('individual model parameters remain usable without adding advanced controls', () => {
+  const displayConfig = config.normalizeChartDisplayConfig({ preset: 'standard', textSize: 14, rowWeights: { sensation: 2 }, days: { landscapeInline: 10 } });
+  const layout = computeChartLayout({ ...input, displayConfig });
+  assert.equal(layout.bottomRowsResponsiveFontSize(), 14);
+  assert.ok(layout.rows.blocks.sensation.height > layout.rows.blocks.appearance.height);
+  assert.equal(config.getChartVisibleDays(displayConfig, { orientation: 'landscape' }), 10);
+});
+
+test('SVG legend consumes shared row centers and omits thermal ticks outside curve mode', async () => {
+  const h = hooks();
+  const { ChartLeftLegend } = await loadFrontend('src/components/chartElements/ChartLeftLegend.jsx', {
+    ...h.bindings, ...config, computeRowsLayout, Heart: 'heart', motion: { g: 'g' },
+    getChartTheme: () => ({ background: {}, grid: {}, palette: {} }),
+  }, ['ChartLeftLegend']);
+  const texts = tree => !tree || typeof tree !== 'object' ? [] : Array.isArray(tree) ? tree.flatMap(texts) : [...(tree.type === 'text' ? [tree] : []), ...texts(tree.props?.children)];
+  for (const preset of Object.keys(config.CHART_PRESETS)) {
+    const layout = makeLayout(preset);
+    const thermalMode = config.CHART_PRESETS[preset].thermalMode;
+    const labels = texts(ChartLeftLegend({ ...layout, rows: layout.rows, thermalMode, tempMin: 36.1, tempMax: 37.5, tempRange: 1.4, reduceMotion: true }));
+    assert.equal(labels.find(t => t.props.children[0] === 'Sens.').props.y, layout.rows.mucusSensationRowY);
+    assert.equal(labels.find(t => t.props.children[0] === 'Apar.').props.y, layout.rows.mucusAppearanceRowY);
+    assert.equal(labels.find(t => t.props.children[0] === 'Obs.').props.y, layout.rows.observationsRowY);
+    assert.equal(labels.some(t => t.props.children[0] === '36.5'), thermalMode === 'curve');
+    assert.equal(labels.some(t => t.props.children[0] === 'Temp.'), thermalMode === 'numeric');
+  }
+});
+
+const drawingCalls = [];
+const context = new Proxy({}, { get: (_, key) => (...args) => drawingCalls.push([key, ...args]), set: () => true });
+const { drawBottomRows } = await loadFrontend('src/chart/renderers/canvas/drawBottomRows.js', { ...canvasUtils, ...symbols, ...config }, ['drawBottomRows']);
+const drawRows = (model, cache = new Map(), overrides = {}) => {
+  const layout = makeLayout(model.displayConfig?.preset ?? 'standard');
+  drawingCalls.length = 0;
+  drawBottomRows({ ctx: context, renderModel: model, chartWidth: layout.chartWidth, padding: layout.padding, graphBottomY: layout.graphBottomY,
+    rowsZoneHeight: layout.rowsZoneHeight, textRowHeight: layout.textRowHeight, bottomRowsResponsiveFontSize: layout.bottomRowsResponsiveFontSize,
+    responsiveFontSize: layout.responsiveFontSize, points: model.days, xs: model.days.map(d => d.x), ysTemp: model.days.map(() => null),
+    visibleStartIndex: 0, visibleEndIndex: model.days.length - 1, totalPoints: model.days.length, textLayoutCache: cache,
+    measureTextWidth: text => text.length * 6, isWithinTemperaturePlotArea: () => false, ...overrides });
+  return drawingCalls.filter(c => c[0] === 'fillText');
+};
+
+test('numeric row uses only effective displayTemperature, including correction, discard, empty and future', () => {
+  const data = [
+    { id: 'corrected', isoDate: '2026-12-01', displayTemperature: 36.6, temperature_raw: 36.3, temperature_corrected: 36.6, use_corrected: true },
+    { id: 'ignored', isoDate: '2026-12-02', displayTemperature: 36.4, ignored: true },
+    { id: 'raw-only', isoDate: '2026-12-03', temperature_raw: 37.1 },
+    { id: 'future', isoDate: '2026-12-04', displayTemperature: 36.9 },
+  ];
+  const model = makeModel('mucusTemperature', data);
+  const labels = drawRows(model).filter(c => c[3] === model.rows.temperatureRowY).map(c => c[1]);
+  assert.deepEqual(labels, ['36,60°', '36,40°', '–']);
+  assert.equal(model.temperaturesByIndex[0].hasCorrection, true);
+  assert.equal(model.days[1].ignored, true);
+  assert.equal(model.days[2].displayTemperature, null);
+  assert.equal(model.days[3].isFuture, true);
+  assert.equal(drawingCalls.filter(c => c[0] === 'arc').length, 1, 'existing amber correction dot');
+  assert.ok(drawingCalls.some(c => c[0] === 'lineTo' && c[2] === model.rows.temperatureRowY), 'discarded value strikethrough');
+  assert.ok(!drawRows(makeModel('mucus', data)).some(c => c[1].includes('36,')));
+});
+
+test('nonstandard text uses available lines and full words in fullscreen; geometry participates in cache', () => {
+  const model = makeModel('mucus', [{ id: 'text', isoDate: '2026-12-01', mucusSensation: 'uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece' }]);
+  const cache = new Map();
+  const texts = drawRows(model, cache, { isFullScreen: true }).map(c => c[1]);
+  assert.ok(texts.join(' ').includes('tres'));
+  const keys = [...cache.keys()];
+  const smaller = { ...model, rows: { ...model.rows, blocks: { ...model.rows.blocks, sensation: { ...model.rows.blocks.sensation, height: 40 } } } };
+  drawRows(smaller, cache, { isFullScreen: true });
+  assert.ok([...cache.keys()].some(key => !keys.includes(key)));
+});
+
+test('numeric and hidden Canvas never call thermal grid, curve, points or interpretation painters', async () => {
+  for (const preset of ['standard', 'balanced', 'mucus', 'mucusTemperature']) {
+    const calls = [];
+    const names = ['drawChartBackground', 'drawDebugOverlay', 'drawFertilityMarkers', 'drawInterpretationBands', 'drawTemperatureGrid', 'drawTemperatureInterpretationNumbers', 'drawTemperatureLine', 'drawTemperaturePoints', 'drawBottomRows'];
+    const bindings = { createSnap: () => x => x, ...Object.fromEntries(names.map(name => [name, () => calls.push(name)])) };
+    const { drawChartCanvas } = await loadFrontend('src/chart/renderers/canvas/drawChartCanvas.js', bindings, ['drawChartCanvas']);
+    const layout = makeLayout(preset);
+    drawChartCanvas({ ctx: context, canvas: { width: 1000, height: 640 }, renderModel: makeModel(preset), theme: { background: { boardRadius: 9 } }, dpr: 2, chartWidth: layout.chartWidth, contentHeight: layout.scrollableContentHeight });
+    assert.ok(calls.includes('drawBottomRows'));
+    assert.equal(calls.includes('drawTemperatureGrid'), ['standard', 'balanced'].includes(preset));
+    if (['mucus', 'mucusTemperature'].includes(preset)) assert.deepEqual(calls, ['drawChartBackground', 'drawBottomRows', 'drawDebugOverlay']);
+  }
+});
+
+test('confirmed view change keeps a consulted visible day; ordinary editor/resize paths keep AND-05C anchor', () => {
+  const previous = { displayKey: 'standard', startX: 50, dayWidth: 40, scrollLeft: 200, viewportWidth: 390 };
+  const args = { previous, displayKey: 'mucus', consultedIndex: 12, getX: i => 50 + i * 75, viewportWidth: 390, fallbackLeft: 350 };
+  assert.equal(resolveDisplayScroll(args), 755);
+  assert.equal(resolveDisplayScroll({ ...args, displayKey: 'standard' }), 350);
+  assert.equal(resolveDisplayScroll({ ...args, consultedIndex: 30 }), 350);
+  assert.equal(resolveDisplayScroll({ ...args, consultedIndex: null }), 350);
+});
+
+test('sheet draft is isolated: choosing cards/modes makes no apply call, cancellation discards it', async () => {
+  const h = hooks();
+  const calls = [];
+  const { ChartCustomizationSheet } = await loadFrontend('src/components/chartElements/ChartCustomizationSheet.jsx', {
+    ...h.bindings, ...config, useBackClose: () => {}, Dialog: {}, standardPreview: '', balancedPreview: '', mucusPreview: '', numericPreview: '',
+  }, ['ChartCustomizationSheet'], s => s.replace('export default function ChartCustomizationSheet', 'function ChartCustomizationSheet'));
+  const value = config.normalizeChartDisplayConfig('standard');
+  const render = () => h.render(() => ({ props: { value: ChartCustomizationSheet({ value, onApply: v => calls.push(v), onClose: () => calls.push('close') }) } }));
+  const buttons = tree => !tree || typeof tree !== 'object' ? [] : Array.isArray(tree) ? tree.flatMap(buttons) : [...(tree.type === 'button' ? [tree] : []), ...buttons(tree.props?.children), ...buttons(tree.props?.footer)];
+  let tree = render();
+  buttons(tree).find(b => b.props.children[1] === 'Moco cervical').props.onClick();
+  tree = render();
+  buttons(tree).find(b => b.props.children[0] === 'Solo valor').props.onClick();
+  tree = render();
+  assert.equal(calls.length, 0);
+  assert.equal(value.preset, 'standard');
+  buttons(tree).find(b => b.props.children[0] === 'Cancelar').props.onClick();
+  assert.deepEqual(calls, ['close']);
+  await buttons(tree).find(b => b.props.children[0] === 'Aplicar').props.onClick();
+  assert.equal(calls[1].preset, 'mucus');
+  assert.equal(calls[1].thermalMode, 'numeric');
+  assert.equal(calls.length, 2);
+  h.cleanup();
+});
+
+test('modified JSX and JS parse without building the application', async () => {
+  for (const file of ['src/pages/ChartPage.jsx', 'src/components/FertilityChart.jsx', 'src/components/chartElements/ChartLeftLegend.jsx', 'src/hooks/useFertilityChart.js', 'src/components/chartElements/ChartTooltip.jsx']) {
+    await transform(await readFile(file, 'utf8'), { loader: 'jsx' });
+  }
+});

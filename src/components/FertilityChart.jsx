@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { resolveDisplayScroll } from '@/chart/core/resolveDisplayScroll';
 import { Capacitor } from '@capacitor/core';
 import { MoveVertical } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -27,6 +28,7 @@ const FertilityChart = ({
   cycleId,
   initialScrollIndex = 0,
   visibleDays = 5,
+  displayConfig = null,
   showInterpretation = false,
   showManualBaseline = false,
   reduceMotion = false,
@@ -213,7 +215,8 @@ useEffect(() => {
     rotatedSafeEndInsetPx,
     temperatureRiseOverride,
     fertileStartOverride,
-    measuredViewport
+    measuredViewport,
+    displayConfig
   );
   
   const MANUAL_DRAG_THRESHOLD_PX = 22;
@@ -286,6 +289,9 @@ useEffect(() => {
   const [isScrolling, setIsScrolling] = useState(false);
   const scrollStopTimerRef = useRef(null);
   const scrollPositionRef = useRef(null);
+  const lastConsultedDayRef = useRef(null);
+  if (Number.isInteger(activeIndex)) lastConsultedDayRef.current = { cycleId, index: activeIndex };
+  const displayKey = JSON.stringify(exportMode ? null : displayConfig);
   const pointerGestureRef = useRef({
     pointerId: null,
     startX: 0,
@@ -293,8 +299,9 @@ useEffect(() => {
     startScrollLeft: 0,
     moved: false,
   });
-  const manualModeEnabled = showManualBaseline || temperatureRiseEditMode;
-  const effectiveShowInterpretation = showInterpretation;
+  const hasThermalCurve = renderModel.thermalMode === 'curve';
+  const manualModeEnabled = hasThermalCurve && (showManualBaseline || temperatureRiseEditMode);
+  const effectiveShowInterpretation = hasThermalCurve && showInterpretation;
   const interpretationLayerOpacity = temperatureRiseEditMode || fertileStartEditMode ? 0.38 : 1;
   const manualEligiblePoints = useMemo(
     () => allDataPoints.filter((point, index) => isPointEligibleForManualMode(point, index)),
@@ -955,8 +962,8 @@ if (isRotated) {
   Number.isFinite(viewportHeight) &&
   scrollableContentHeight > viewportHeight + verticalThreshold;
   const allowVerticalScroll = needsVerticalScroll || showRelationsRow;
-  const graphBottomY = chartHeight - padding.bottom - (graphBottomInset || 0);
-  const rowsZoneHeight = Math.max(chartHeight - graphBottomY, 0);
+  const graphBottomY = renderModel.graph.graphBottomY;
+  const rowsZoneHeight = renderModel.graph.rowsZoneHeight;
   const baselineY = baselineTemp != null ? getY(baselineTemp) : null;
   const hasPotentialRise = baselineTemp != null && Number.isFinite(firstHighIndex);
   const confirmedRise = Boolean(ovulationDetails?.confirmed);
@@ -1891,13 +1898,15 @@ if (
       }
       
       const viewportW = node.clientWidth || 1;
-      const dayW = viewportW / Math.max(visibleDays, 1);
+      const personalized = Boolean(renderModel.rows.personalized);
+      const dayW = personalized ? getX(1) - getX(0) : viewportW / Math.max(visibleDays, 1);
       const safeDayW = dayW || 1;
+      const origin = personalized ? padding.left : 0;
 
       const overscanDays = getOverscanDays(visibleDays, totalPoints);
 
-      const firstVisible = Math.floor(scrollLeft / safeDayW);
-      const lastVisible = Math.floor((scrollLeft + viewportW) / safeDayW);
+      const firstVisible = Math.floor((scrollLeft - origin) / safeDayW);
+      const lastVisible = Math.floor((scrollLeft + viewportW - origin) / safeDayW);
 
       let startIndex = firstVisible - overscanDays;
       let endIndex = lastVisible + overscanDays;
@@ -1910,7 +1919,7 @@ if (
           : { startIndex, endIndex }
       );
     },
-    [allDataPoints.length, getOverscanDays, visibleDays]
+    [allDataPoints.length, getOverscanDays, visibleDays, getX, padding.left, renderModel.rows.personalized]
   );
 
   useLayoutEffect(() => {
@@ -1923,18 +1932,23 @@ if (
   const dayWidth = Math.max(getX(1) - startX, 1);
   const previous = scrollPositionRef.current;
   const isNewCycle = !previous || previous.cycleId !== cycleId;
-  const requestedLeft = isNewCycle
+  const anchoredLeft = isNewCycle
     ? initialDayWidth * initialScrollIndex
     : previous.atStart ? 0 : startX + previous.anchor * dayWidth;
+  const requestedLeft = isNewCycle ? anchoredLeft : resolveDisplayScroll({
+    previous, displayKey, getX, viewportWidth: node.clientWidth, fallbackLeft: anchoredLeft,
+    consultedIndex: lastConsultedDayRef.current?.cycleId === cycleId ? lastConsultedDayRef.current.index : null,
+  });
+  const recentered = requestedLeft !== anchoredLeft;
   const nextLeft = Math.min(Math.max(0, requestedLeft), Math.max(0, node.scrollWidth - node.clientWidth));
   if (Math.abs(node.scrollLeft - nextLeft) > 0.5) node.scrollLeft = nextLeft;
   const requestedTop = isNewCycle ? 0 : previous.scrollTop;
   node.scrollTop = Math.min(requestedTop, Math.max(0, node.scrollHeight - node.clientHeight));
   scrollPositionRef.current = {
-    cycleId, dayWidth, startX, scrollLeft: node.scrollLeft,
-    atStart: isNewCycle ? node.scrollLeft <= 0.5 : previous.atStart,
+    cycleId, displayKey, dayWidth, startX, scrollLeft: node.scrollLeft,
+    atStart: isNewCycle || recentered ? node.scrollLeft <= 0.5 : previous.atStart,
     // Retain the intended day even if a wider viewport temporarily fits the cycle.
-    anchor: isNewCycle ? (node.scrollLeft - startX) / dayWidth : previous.anchor,
+    anchor: isNewCycle || recentered ? (node.scrollLeft - startX) / dayWidth : previous.anchor,
     viewportWidth: node.clientWidth, scrollWidth: node.scrollWidth,
     scrollTop: requestedTop, actualScrollTop: node.scrollTop,
     viewportHeight: node.clientHeight, scrollHeight: node.scrollHeight,
@@ -1943,6 +1957,7 @@ if (
 }, [
   cycleId,
   initialScrollIndex,
+  displayKey,
   visibleDays,
   dimensions.width,
   dimensions.viewportWidth,
@@ -2097,6 +2112,8 @@ const rotationWrapperStyle = rotationStageStyle
                   style={{ width: padding.left }}
                 >
                   <ChartLeftLegend
+                    rows={renderModel.rows}
+                    thermalMode={renderModel.thermalMode}
                     padding={padding}
                     chartHeight={scrollableContentHeight} 
                     tempMin={tempMin}
@@ -2382,7 +2399,7 @@ const rotationWrapperStyle = rotationStageStyle
               </g>
             )}
 
-          {fertileStartEditMode && Number.isInteger(fertileStartDraftIndex) && (
+          {hasThermalCurve && fertileStartEditMode && Number.isInteger(fertileStartDraftIndex) && (
             <g pointerEvents="none">
               <rect
                 x={getX(fertileStartDraftIndex) - 13}
@@ -2420,7 +2437,7 @@ const rotationWrapperStyle = rotationStageStyle
             </g>
           )}
 
-          {temperatureRiseEditMode && temperatureRiseDraftPreviewIndices.length > 0 && (
+          {hasThermalCurve && temperatureRiseEditMode && temperatureRiseDraftPreviewIndices.length > 0 && (
             <g pointerEvents="none">
               {temperatureRiseDraftContextIndices.map((index, position) => {
                 const point = allDataPoints[index];
@@ -2599,6 +2616,7 @@ const rotationWrapperStyle = rotationStageStyle
             data-chart-tooltip-layer
           >
             <ChartTooltip
+              expandText={Boolean(renderModel.rows.personalized)}
               point={activePoint}
               position={tooltipPosition}
               chartWidth={chartWidth}
@@ -2617,7 +2635,7 @@ const rotationWrapperStyle = rotationStageStyle
             />
           </div>
         )}
-              {showCanvasOverlay && (
+              {showCanvasOverlay && hasThermalCurve && (
   <ChartRightStickyTempLegend
     chartRef={chartRef}
     data-export-right-legend="true"

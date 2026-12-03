@@ -1,10 +1,14 @@
 import React from 'react';
+import { computeRowsLayout } from '@/chart/core/computeChartLayout';
+import { CHART_ROW_SURFACES } from '@/chart/core/chartDisplayConfig';
 import { useMemo } from 'react';
 import { Heart } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { getChartTheme } from '@/components/chartElements/chartTheme';
 
 const ChartLeftLegend = ({
+  rows: sharedRows,
+  thermalMode = 'curve',
   padding,
   chartHeight,
   tempMin,
@@ -52,54 +56,18 @@ const ChartLeftLegend = ({
     }
   }
 
-  // Ancla y estirado igual que las filas del chart
-  const rowsTopY = graphBottomY;
-  const obsRowIndex = isFullScreen ? 9 : 7.5;
-  const halfBlock = isFullScreen ? 1 : 0.75;
-  const relationsRowIndex = showRelationsRow
-    ? obsRowIndex + (isFullScreen ? 2 : 1.5)
-    : null;
-  const exportExtraRows = exportMode ? 6 : 0;
-  const baseRowCount = obsRowIndex + halfBlock + exportExtraRows;
-  const autoRowH = Math.max(1, Math.floor(rowsZoneHeight / baseRowCount));
-  const rowH = Math.max(textRowHeight, autoRowH);
-  const rowLineHeight = bottomRowsResponsiveFontSize(0.95);
+  const rows = sharedRows ?? computeRowsLayout({ graphBottomY, rowsZoneHeight, textRowHeight, isFullScreen, showRelationsRow, exportMode, bottomRowsResponsiveFontSize });
   const symbolRectSize = responsiveFontSize(isFullScreen ? 1.8 : 2.1);
-  const symbolLegendY = rowsTopY + rowH * 3 - symbolRectSize * 0.25;
-  const exportTextBlockHeight = rowLineHeight * 3;
-  const exportSensationCenterY = rowsTopY + rowH * (isFullScreen ? 4 : 3.5) + exportTextBlockHeight / 2;
-  const exportAppearanceCenterY = exportSensationCenterY + exportTextBlockHeight;
-  const exportObservationCenterY = exportAppearanceCenterY + exportTextBlockHeight;
-  const legendRows = useMemo(() => {
-    const baseRows = [
-      { label: 'Fecha', y: rowsTopY + rowH * 1, color: rowTextColor, icon: null, baseline: 'alphabetic' },
-      { label: 'Día', y: rowsTopY + rowH * 2, color: rowTextColor, icon: null, baseline: 'alphabetic' },
-      { label: 'Símbolo', y: symbolLegendY, color: rowTextColor, icon: null, baseline: 'middle' },
-      { label: 'Sens.', y: exportMode ? exportSensationCenterY : rowsTopY + rowH * (isFullScreen ? 5 : 4.5), color: rowTextColor, icon: { type: 'text', value: '◊' }, baseline: 'middle' },
-      { label: 'Apar.', y: exportMode ? exportAppearanceCenterY : rowsTopY + rowH * (isFullScreen ? 7 : 6), color: rowTextColor, icon: { type: 'text', value: '○' }, baseline: 'middle' },
-      { label: 'Obs.', y: exportMode ? exportObservationCenterY : rowsTopY + rowH * (isFullScreen ? 9 : 7.5), color: rowTextColor, icon: { type: 'text', value: '✦' }, baseline: 'middle' },
-    ];
-    if (showRelationsRow && relationsRowIndex != null) {
-      const relationsY = exportMode
-        ? exportObservationCenterY + exportTextBlockHeight / 2 + rowH
-        : rowsTopY + rowH * relationsRowIndex;
-      baseRows.push({ label: 'RS', y: relationsY, color: rowTextColor, icon: { type: 'heart' }, baseline: 'middle' });
-    }
-    return baseRows;
-  }, [
-    exportAppearanceCenterY,
-    exportMode,
-    exportObservationCenterY,
-    exportSensationCenterY,
-    exportTextBlockHeight,
-    isFullScreen,
-    relationsRowIndex,
-    rowH,
-    rowTextColor,
-    rowsTopY,
-    showRelationsRow,
-    symbolLegendY,
-  ]);
+  const legendRows = [
+    ...(rows.temperatureRowY != null ? [{ label: 'Temp.', y: rows.temperatureRowY, color: CHART_ROW_SURFACES.temperature.color, baseline: 'middle' }] : []),
+    { label: 'Fecha', y: rows.dateRowY, color: rowTextColor, baseline: 'alphabetic' },
+    { label: 'Día', y: rows.cycleDayRowY, color: rowTextColor, baseline: 'alphabetic' },
+    { label: 'Símbolo', y: rows.symbolRowYBase - symbolRectSize * 0.25, color: rowTextColor, baseline: 'middle' },
+    { label: 'Sens.', y: rows.mucusSensationRowY, color: rows.personalized ? CHART_ROW_SURFACES.sensation.color : rowTextColor, icon: { type: 'text', value: '◊' }, baseline: 'middle' },
+    { label: 'Apar.', y: rows.mucusAppearanceRowY, color: rows.personalized ? CHART_ROW_SURFACES.appearance.color : rowTextColor, icon: { type: 'text', value: '○' }, baseline: 'middle' },
+    { label: 'Obs.', y: rows.observationsRowY, color: rows.personalized ? CHART_ROW_SURFACES.observations.color : rowTextColor, icon: { type: 'text', value: '✦' }, baseline: 'middle' },
+    ...(showRelationsRow && rows.relationsRowY != null ? [{ label: 'RS', y: rows.relationsRowY, color: rowTextColor, icon: { type: 'heart' }, baseline: 'middle' }] : []),
+  ];
   const MotionGroup = reduceMotion ? 'g' : motion.g;
   const motionGroupProps = reduceMotion ? {} : { variants: itemVariants };
   return (
@@ -124,7 +92,7 @@ const ChartLeftLegend = ({
       />
 
 
-      {tempTicks.map((temp, i) => {
+      {thermalMode === 'curve' && tempTicks.map((temp, i) => {
         const y = getY(temp);
         const isMajor = temp.toFixed(1).endsWith('.0') || temp.toFixed(1).endsWith('.5');
         const labelText = isMajor
@@ -155,18 +123,21 @@ const ChartLeftLegend = ({
 
       
 
+      {rows.personalized && Object.entries(CHART_ROW_SURFACES).map(([key, surface]) => rows.blocks[key] && (
+        <rect key={key} x={0} y={rows.blocks[key].top} width={padding.left} height={rows.blocks[key].height} fill={surface.fill} />
+      ))}
       {/* Etiquetas de filas con diseño mejorado */}
       <MotionGroup {...motionGroupProps}>
         {legendRows.map(({ label, y, color, icon, baseline }) => {
           const isBottomRowLabel = label === 'Sens.' || label === 'Apar.' || label === 'Obs.';
-          const labelFont = isBottomRowLabel ? bottomRowsResponsiveFontSize : responsiveFontSize;
+          const labelFont = isBottomRowLabel && !rows.personalized ? bottomRowsResponsiveFontSize : responsiveFontSize;
           const iconX = padding.left - labelFont(2.8);
           const iconY = y;
           const iconSize = labelFont(0.95);
           return (
           <g key={label}>
             {/* Indicador visual para las categorías de datos */}
-            {icon?.type === 'text' && (
+            {!rows.personalized && icon?.type === 'text' && (
               <text
                 x={iconX}
                 y={iconY}
