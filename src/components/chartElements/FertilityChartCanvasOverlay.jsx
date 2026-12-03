@@ -47,7 +47,8 @@ const FertilityChartCanvasOverlay = ({
   renderModel = null,
 }) => {
   const textLayoutCacheRef = useRef(new Map());
-  const [canvasResizeVersion, setCanvasResizeVersion] = useState(0);
+  const previousDrawProps = useRef(null);
+  const [canvasDpr, setCanvasDpr] = useState(() => window.devicePixelRatio || 1);
 
   const hasRenderModelDays = Array.isArray(renderModel?.days) && renderModel.days.length > 0;
   const points = useMemo(
@@ -102,7 +103,7 @@ const FertilityChartCanvasOverlay = ({
     if (typeof window === 'undefined') return undefined;
 
     const onResize = () => {
-      setCanvasResizeVersion((version) => version + 1);
+      setCanvasDpr(window.devicePixelRatio || 1);
     };
 
     window.addEventListener('resize', onResize);
@@ -198,6 +199,14 @@ const FertilityChartCanvasOverlay = ({
   ]);
 
   useEffect(() => {
+    const metrics = import.meta.env.DEV ? window.__chartCanvasMetrics : null;
+    if (metrics && previousDrawProps.current) {
+      metrics.changedInputs = Object.keys(drawProps).filter(key => drawProps[key] !== previousDrawProps.current[key]);
+    }
+    previousDrawProps.current = drawProps;
+  }, [drawProps]);
+
+  useEffect(() => {
     textLayoutCacheRef.current.clear();
   }, [
     chartWidth,
@@ -228,7 +237,7 @@ const FertilityChartCanvasOverlay = ({
           tile={tile}
           drawProps={drawProps}
           textLayoutCache={textLayoutCacheRef.current}
-          resizeVersion={canvasResizeVersion}
+          resizeVersion={canvasDpr}
           dataChartCanvasOverlay
         />
       ))}

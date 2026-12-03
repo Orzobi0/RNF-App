@@ -128,7 +128,7 @@ export default function TemperatureMeasurementsSheet({ open, onOpenChange, isoDa
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [editor, setEditor] = useState(null);
   const initialEditor = useRef(null);
-  const { android, style: editorStyle } = useAndroidEditor(open && Boolean(editor));
+  const { android } = useAndroidEditor(false);
   const [deleting, setDeleting] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -139,13 +139,27 @@ export default function TemperatureMeasurementsSheet({ open, onOpenChange, isoDa
   const deleteTriggerRef = useRef(null);
   const backdropPressRef = useRef(false);
   const [viewportHeight, setViewportHeight] = useState(null);
-  useEffect(() => {
-    if (!open || android || !window.visualViewport) return undefined;
-    const update = () => setViewportHeight(window.visualViewport.height);
+  const [viewportBottom, setViewportBottom] = useState(0);
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    const viewport = window.visualViewport;
+    const update = () => {
+      setViewportHeight(Math.min(window.innerHeight, viewport?.height ?? window.innerHeight));
+      setViewportBottom(Math.max(0, window.innerHeight - (viewport?.height ?? window.innerHeight) - (viewport?.offsetTop ?? 0)));
+    };
     update();
-    window.visualViewport.addEventListener('resize', update);
-    return () => window.visualViewport.removeEventListener('resize', update);
-  }, [open, android]);
+    window.addEventListener('resize', update);
+    viewport?.addEventListener('resize', update);
+    viewport?.addEventListener('scroll', update);
+    return () => {
+      window.removeEventListener('resize', update);
+      viewport?.removeEventListener('resize', update);
+      viewport?.removeEventListener('scroll', update);
+    };
+  }, [open]);
+  useLayoutEffect(() => {
+    if (editor) editorRef.current?.querySelector('input')?.focus({ preventScroll: true });
+  }, [Boolean(editor)]);
   useLayoutEffect(() => { setEditor(null); setDeleting(null); setPreferredEditorOpen(false); setError(''); autoOpened.current = false; }, [open, isoDate]);
   const commit = async (next, operation) => {
     if (saving.current) return;
@@ -278,7 +292,8 @@ export default function TemperatureMeasurementsSheet({ open, onOpenChange, isoDa
         onPointerDownCapture={() => { backdropPressRef.current = false; }}
         onInteractOutside={(event) => event.preventDefault()}
         className="fixed inset-x-0 bottom-0 z-[101] mx-auto flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] border border-rose-100 bg-white shadow-xl outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-4"
-        style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))', maxHeight: !android && viewportHeight ? `${viewportHeight * 0.85}px` : undefined, ...editorStyle }}>
+        style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))', bottom: viewportBottom,
+          maxHeight: viewportHeight ? `${viewportHeight * 0.85}px` : undefined }}>
         <div className="flex shrink-0 items-start justify-between gap-3 px-5 py-4">
           {android && editor && <Button type="button" variant="ghost" disabled={busy} onClick={requestClose}>Volver</Button>}
           <div><Dialog.Title className="text-xl font-semibold text-subtitulo">Temperaturas</Dialog.Title>
@@ -325,7 +340,7 @@ export default function TemperatureMeasurementsSheet({ open, onOpenChange, isoDa
                     <div className="min-w-0">
                       <label htmlFor="sheet-temperature-value" className="block text-[10px] text-slate-500">Valor (°C)</label>
                       <Input
-                        id="sheet-temperature-value" aria-label="Temperatura (°C)" autoFocus
+                        id="sheet-temperature-value" aria-label="Temperatura (°C)"
                         type="number" inputMode="decimal" step="0.01" min="34" max="40"
                         placeholder="36.50" value={editor.draft.temperature ?? ''}
                         onChange={(e) => field('temperature', e.target.value)}
@@ -498,8 +513,8 @@ export default function TemperatureMeasurementsSheet({ open, onOpenChange, isoDa
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
                 const target = deleteTriggerRef.current;
-                if (target?.isConnected) target.focus();
-                else sheetRef.current?.focus();
+                if (target?.isConnected) target.focus({ preventScroll: true });
+                else sheetRef.current?.focus({ preventScroll: true });
               }}>
               <AlertDialog.Title className="text-lg font-semibold text-subtitulo">¿Eliminar temperatura?</AlertDialog.Title>
               <AlertDialog.Description className="text-sm text-suave">

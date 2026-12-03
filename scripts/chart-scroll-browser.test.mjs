@@ -1,13 +1,16 @@
 // Local browser regression using the real chart and synthetic data; no network.
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
+import postcss from 'postcss';
+import tailwind from 'tailwindcss';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || '../.firebase/browser-tests/node_modules/playwright-core');
 const chartPath = path.resolve('src/components/FertilityChart.jsx');
 const source = await readFile(chartPath, 'utf8');
+const css=(await postcss([tailwind('./tailwind.config.js')]).process(await readFile('src/index.css','utf8'),{from:'src/index.css'})).css;
 const bundle = await build({
  stdin: { resolveDir: process.cwd(), loader: 'jsx', contents: `
  import React, { useState } from 'react';
@@ -36,8 +39,7 @@ try {
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>route.abort());
   await page.setContent('<html><body style="margin:0"><div id="root" style="width:390px;height:700px"></div></body></html>');
-  const css=(await readdir('dist-staging/assets')).find(f=>f.endsWith('.css'));
-  await page.addStyleTag({content:await readFile('dist-staging/assets/'+css,'utf8')});
+  await page.addStyleTag({content:css});
   await page.addScriptTag({content:bundle.outputFiles[0].text});
   await page.waitForFunction(()=>window.chartTest?.().node?.scrollLeft>1000);
   const settle=()=>page.waitForTimeout(250);

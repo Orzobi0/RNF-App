@@ -777,7 +777,7 @@ useEffect(() => {
   const VISIBLE_DAYS_FULLSCREEN_PORTRAIT = 8;
   const VISIBLE_DAYS_FULLSCREEN_LANDSCAPE = 20;
 
-  const cycleStartDate = parseISO(targetCycle.startDate);
+  const cycleStartDate = useMemo(() => parseISO(targetCycle.startDate), [targetCycle.startDate]);
   const cycleEntries = targetCycle.data || [];
   const currentPeakIsoDate = useMemo(() => {
     const peakRecord = Array.isArray(cycleEntries)

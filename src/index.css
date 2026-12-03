@@ -680,17 +680,22 @@ button.date-editor-toggle[aria-pressed="true"] svg {
   padding-left: var(--safe-left);
   padding-right: var(--safe-right);
 }
-/* Keep the horizontal gesture/scroll behavior; only mute the native thumb. */
+/* Barras de desplazamiento de la gráfica en Android. */
 .android-chart-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: var(--color-fertiliapp-fuerte) transparent;
 }
+
 .android-chart-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
-.android-chart-scroll::-webkit-scrollbar-thumb,
+
+.android-chart-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-fertiliapp-fuerte);
+}
+
 .android-chart-scroll::-webkit-scrollbar-thumb:hover {
-  background: #cbd5e1;
+  background: var(--color-fertiliapp);
 }
 
 /* Chart fullscreen owns the remaining safe area once, before visual rotation.

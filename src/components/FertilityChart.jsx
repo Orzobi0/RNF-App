@@ -2589,14 +2589,14 @@ const rotationWrapperStyle = rotationStageStyle
           </div>
 
 
-        {/* Tooltip mejorado */}
+      </motion.div>
+        {/* A sibling of the scroller: focus and tooltip transforms cannot
+            contribute to its scrollable overflow. Coordinates are stage-local. */}
         {!exportMode && activePoint && (
-          <motion.div
+          <div
             ref={tooltipRef}
-            initial={{ opacity: 0, scale: 0.9, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 10 }}
-            transition={{ duration: 0.12, ease: "easeOut" }}
+            className="pointer-events-none absolute inset-0 z-50 overflow-hidden"
+            data-chart-tooltip-layer
           >
             <ChartTooltip
               point={activePoint}
@@ -2615,9 +2615,8 @@ const rotationWrapperStyle = rotationStageStyle
               currentPeakIsoDate={currentPeakIsoDate}
               showRelationsRow={showRelationsRow}
             />
-          </motion.div>
+          </div>
         )}
-      </motion.div>
               {showCanvasOverlay && (
   <ChartRightStickyTempLegend
     chartRef={chartRef}

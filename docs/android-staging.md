@@ -294,6 +294,65 @@ Logcat permite recoger registros nativos sin abrir la pantalla de diagnóstico, 
 
 ## AND-05C: geometría y estabilidad de la gráfica
 
+### Revisión de cierre del 3/12/2026 — validación parcial
+
+Trabajo sobre `nov26`, base `859f6d1`, sin rama nueva, commit, push ni deploy. Conservados los cambios locales de `src/index.css` (scrollbars corporativos) y `scripts/android-layout.test.mjs`. No se ejecutaron builds, sync, compilación Android ni baterías generales. Las subsecciones anteriores de implementación reproducidas más abajo describen el estado previo; esta revisión actualiza sus resultados de pruebas.
+
+**Diagnóstico:** se reprodujo el fallo original de 8 px con superficie `[4,28,380,715.2]`, tamaño `[378,713]`, paso 45,93 y alineación Canvas/SVG 0,03 constantes. La traza del locator mostraba scrollTop=7 antes de pointerdown, sin diálogo ni RemoveScroll; llegó a 8 al transferir foco. Las reproducciones posteriores por coordenadas y DOM dieron 0, con `preventScroll` y las primeras optimizaciones ya aplicadas: no constituyen una comparación íntegra del commit base. El componente automático previo al clic queda demostrado; la causa exacta de cada píxel y del comportamiento en APK sigue abierta. No se usa click forzado ni restauración tardía del scroll como solución.
+
+**Archivos y motivo individual:**
+
+- `FertilityChart.jsx`: tooltip en capa absoluta hermana del scroller, dentro del mismo escenario rotado; elimina el wrapper transformado que podía participar en overflow.
+- `ChartTooltip.jsx`: posicionamiento relativo al viewport del escenario, medición por offsetHeight con ResizeObserver y una aparición por opacidad; no incorpora rotación ni escala animada de ancestros a su altura.
+- `useFertilityChart.js`: conserva las funciones de fuente del layout memoizado y evita listeners de medición paralelos cuando ChartPage entrega superficie medida.
+- `ChartPage.jsx`: estabiliza la fecha inicial del ciclo; antes regeneraba placeholders y datos derivados en renders de editores sin cambios de registros.
+- `FertilityChartCanvasOverlay.jsx`: resize/orientationchange solo actualizan DPR cuando cambia; instrumentación opcional identifica entradas de dibujo invalidadas.
+- `CanvasTile.jsx`: depende de los valores geométricos del bloque, no de la identidad del objeto tile; invalida por DPR efectivo. Métricas opcionales de repintados, montajes, píxeles pintados y duración. Sin logs de producción.
+- `MucusQuickEditSheet.jsx`: autofocus con preventScroll.
+- `ObservationsQuickEditSheet.jsx`: autofocus con preventScroll.
+- `TemperatureMeasurementsSheet.jsx`: retira exclusivamente su presentación Android a altura completa; limita el bottom sheet al viewport visible y lo eleva sobre teclado, mantiene cabecera/pie Android y scroll interior; foco inicial/restauración con preventScroll. Conserva lógica de datos y acciones. Pendiente comprobar todos los flujos y orígenes.
+- `useChartSurfaceGeometry.js`: outerHeight por sí solo deja de liberar la retención del editor, porque también puede cambiar con IME. Se mantienen ancho/orientación como señales; resize exclusivamente vertical durante edición requiere validación física.
+- `chart-geometry-browser.test.mjs`: eventos, geometría, foco, Radix, viewport, tres modos de activación diagnóstica, rechazo de geometrías intermedias, contadores y comparación con fuentes base en memoria. Corrige el arnés de Atrás nativo para priorizar Radix y estabiliza archivedCycles sintéticos. No simula el plugin App ni un teclado nativo.
+- `chart-scroll-browser.test.mjs`: compila CSS actual en memoria; ya no depende de dist-staging previo.
+
+**Infraestructura conservada:** ViewportHeightFix y MainLayout no se modifican en esta consolidación: inicialización previa al pintado, altura acotada de gráfica, superficie/insets y acabado de Mis registros siguen intactos. Se conserva el modelo Canvas por bloques + SVG, las claves de buildCanvasTiles (ya independientes de visibleRange), overscan por días/bloques y límites DPR existentes. No se toca el renderizador de exportación, RNF, BLE, Firebase ni persistencia. No se afirma que entrada/giro físicos estén resueltos.
+
+**Resultados disponibles:** `chart-scroll-browser.test.mjs`: **58/58**. `git diff --check`: correcto. Benchmark dirigido en Edge headless, desarrollo con StrictMode, al inicio del ciclo:
+
+| Días | Bloques presentes | Píxeles Canvas presentes | Repintados adicionales base → actual | Tiempo de dibujo adicional base → actual |
+| --- | --- | --- | --- | --- |
+| 28 | 2 | 907.946 | 6 → 0 | 20,2 ms → 0 |
+| 90 | 5 | 3.083.450 | 15 → 0 | 29,3 ms → 0 |
+| 230 | 3 | 2.208.939 | 9 → 0 | 27,4 ms → 0 |
+| 365 | 3 | 2.217.855 | 9 → 0 | 21,2 ms → 0 |
+
+Secuencia medida: seleccionar día, abrir observaciones, escribir borrador, simular teclado. Base: fuentes `859f6d1` cargadas en memoria; actual: fuentes locales. Los tiempos son de CPU de dibujo en este navegador, no FPS ni latencia física. Resolución y bloques presentes idénticos; no se ha optimizado overscan por falta de medición de scroll rápido en hardware. La medición actual acumuló inicialmente 6/15/15/15 dibujos; StrictMode duplica montajes y los ciclos largos también montan bloques al desplazarse al inicio.
+
+**No aprobado todavía:** la ejecución dirigida de geometría Android CSS insets superó la matriz inicial de giro y editores, pero se detuvo posteriormente con `activeIndex null !== 42` al intentar seleccionar el día tras la secuencia del formulario completo. El hit rect existía y no había diálogo al inspeccionar después del clic; esto no identifica la causa ni garantiza cuál era el receptor antes del clic. No se oculta la aserción. No quedan acreditados por esa ejecución los casos posteriores de editor de temperatura anidado, cambio térmico, orientación real y scroll vertical final. La matriz completa de otros insets/Safari tampoco está aprobada. Cierre acordado como implementación local con pendientes, no como aceptación de AND-05C.
+
+Comandos de validación dirigida desde la raíz (sin build):
+
+```powershell
+node scripts/chart-scroll-browser.test.mjs
+$env:CHART_CASE='Android CSS'
+node scripts/chart-geometry-browser.test.mjs
+Remove-Item Env:CHART_CASE
+# Matriz completa preparada, aún pendiente:
+node scripts/chart-geometry-browser.test.mjs
+# Mediciones actuales; para comparar base añadir CHART_BASELINE=1:
+$env:CHART_BENCH='1'
+foreach ($chartDays in 28,90,230,365) {
+  $env:CHART_DAYS="$chartDays"
+  node scripts/chart-geometry-browser.test.mjs
+  if ($LASTEXITCODE -ne 0) { break }
+}
+Remove-Item Env:CHART_BENCH,Env:CHART_DAYS
+```
+
+Para diagnóstico usar `CHART_DIAG=locator`, `coordinates` o `dom` por separado; limpiar la variable antes de la regresión normal. `CHART_TRACE=1` identifica el escenario en curso. Las pruebas físicas de APK/PWA, teclado, Atrás, los tres orígenes y leyendas siguen pendientes. Los comandos de generar e instalar de AND-05A son exclusivamente para el usuario; Codex no los ejecutó.
+
+### Estado anterior a esta consolidación
+
 Implementación local sobre `nov26` (2/12/2026), relacionada con AND-05A/AND-05B. **Pendiente de ejecutar pruebas y validar físicamente.** Se conservan los cambios locales ajenos. El usuario confirmó en una APK intermedia que la leyenda izquierda vuelve a verse al girar, pero observó ajustes visibles al entrar y durante el giro. Las correcciones posteriores de fluidez aún no tienen comprobación en APK. Codex no ejecutó baterías, builds, sync, compilación Android ni despliegues.
 
 ### Bloque 1: superficie útil, leyendas y giro

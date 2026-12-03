@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useLayoutEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { PeakModeButton } from '@/components/ui/peak-mode-button';
@@ -49,13 +49,15 @@ const ChartTooltip = ({
     };
   }, [point.isoDate]);
 
-  useEffect(() => {
-    if (scaledRef.current) {
-      const rect = scaledRef.current.getBoundingClientRect();
-      if (rect?.height) setTooltipHeight(rect.height);
-    } else {
-      setTooltipHeight(tooltipMinHeight);
-    }
+  useLayoutEffect(() => {
+    const node = scaledRef.current;
+    if (!node) return;
+    // offsetHeight is local and excludes both our scale and stage rotation.
+    const measure = () => setTooltipHeight(node.offsetHeight * scale);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
   }, [point, tooltipMinHeight]);
 
   const MARGIN = 10;
@@ -332,15 +334,15 @@ const tooltipCellStyles = {
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.8, y: 20 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.8, y: 20 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
       transition={{
         duration: 0.25,
         ease: [0.16, 1, 0.3, 1]
       }}
-      className="absolute z-50"
-      style={{ top: y, left: x, width: tooltipWidth, height: tooltipHeight }}
+      className="pointer-events-auto absolute z-50"
+      style={{ top: y - scrollTop, left: x - scrollLeft, width: tooltipWidth, height: tooltipHeight }}
     >
       <div
         ref={scaledRef}

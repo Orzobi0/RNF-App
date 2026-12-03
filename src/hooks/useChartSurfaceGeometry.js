@@ -43,8 +43,10 @@ export default function useChartSurfaceGeometry(editorActive, fullScreen) {
       if (next.w <= 0 || next.h <= 0) return;
       const now = readWindow();
       let state = stateRef.current;
+      // Some Android windows change outerHeight for IME. It is not, alone,
+      // evidence of rotation or a new usable chart surface.
       const windowChanged = state && (now.angle !== state.window.angle ||
-        now.w !== state.window.w || now.outerW !== state.window.outerW || now.outerH !== state.window.outerH);
+        now.w !== state.window.w || now.outerW !== state.window.outerW);
       if (state && activeRef.current) state.held = true;
       // Real rotation, split-screen and desktop window resizing are admissible.
       // Height-only IME and visualViewport changes are not orientation signals.

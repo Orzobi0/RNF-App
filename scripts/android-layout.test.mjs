@@ -124,7 +124,10 @@ test('Android safe area has one owner outside scroll; native zero is not added t
   assert.equal(declarations('.android-layout > .android-main')['min-height'], '0');
   assert.equal(declarations('.android-layout > .status-bar-surface').height, 'var(--safe-top)');
   assert.equal(declarations(':root')['--safe-bottom'], 'env(safe-area-inset-bottom, 0px)');
-  assert.equal(declarations('.android-chart-scroll')['scrollbar-color'], '#cbd5e1 transparent');
+  assert.equal(
+  declarations('.android-chart-scroll')['scrollbar-color'],
+  'var(--color-fertiliapp-fuerte) transparent'
+);
   assert.equal(declarations('.android-chart-scroll').overflow, undefined);
 });
 

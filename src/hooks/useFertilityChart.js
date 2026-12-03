@@ -503,6 +503,9 @@ if (isFullScreen) {
         };
 
         updateDimensions();
+        // ChartPage owns the viewport. Its accepted geometry is the only
+        // resize signal while editors hold the surface through keyboard changes.
+        if (measuredViewport) return;
         window.addEventListener('resize', updateDimensions);
         window.addEventListener('orientationchange', updateDimensions);
         
@@ -915,13 +918,8 @@ if (isFullScreen) {
 
       const viewportHeight = chartLayout.viewportHeight;
       
-      const responsiveFontSize = (multiplier = 1) => {
-        // General (app-like): mantener comportamiento de la app también en export.
-        return chartLayout.responsiveFontSize(multiplier);
-      };
-      const bottomRowsResponsiveFontSize = (multiplier = 1) => {
-        return chartLayout.bottomRowsResponsiveFontSize(multiplier);
-      };
+      const responsiveFontSize = chartLayout.responsiveFontSize;
+      const bottomRowsResponsiveFontSize = chartLayout.bottomRowsResponsiveFontSize;
       const textRowHeight = chartLayout.textRowHeight;
       const extraScrollableHeight = chartLayout.extraScrollableHeight;
       const chartContentHeight = chartLayout.chartContentHeight;

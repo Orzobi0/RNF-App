@@ -26,6 +26,9 @@ const CanvasTile = ({
 
   const width = Math.max(1, Number(tile?.width) || 1);
   const height = Math.max(1, Number(tile?.height) || Number(drawProps?.contentHeight) || 1);
+  // resizeVersion wakes the component for DPR changes; only the effective
+  // density (including the existing pixel budget) invalidates its paint.
+  const dpr = resolveTileDpr({ width, height });
 
   const measureTextWidth = useCallback((text, font) => {
     const canvas = canvasRef.current;
@@ -75,7 +78,8 @@ const CanvasTile = ({
       return false;
     }
 
-    const dpr = resolveTileDpr({ width, height });
+    const metrics = import.meta.env.DEV ? window.__chartCanvasMetrics : null;
+    const started = metrics ? performance.now() : 0;
 
     canvas.style.visibility = 'hidden';
 
@@ -109,17 +113,35 @@ const CanvasTile = ({
     });
 
     canvas.style.visibility = 'visible';
+    if (metrics) {
+      metrics.draws = (metrics.draws || 0) + 1;
+      metrics.drawMs = (metrics.drawMs || 0) + performance.now() - started;
+      metrics.paintedPixels = (metrics.paintedPixels || 0) + canvas.width * canvas.height;
+    }
 
     return true;
   }, [
     drawProps,
+    dpr,
     height,
     measureTextWidth,
     syncCanvasSize,
     textLayoutCache,
-    tile,
+    tile.left,
+    tile.startIndex,
+    tile.endIndex,
+    tile.paintStartIndex,
+    tile.paintEndIndex,
     width,
   ]);
+
+  useLayoutEffect(() => {
+    const metrics = import.meta.env.DEV ? window.__chartCanvasMetrics : null;
+    if (!metrics) return;
+    metrics.mounts = (metrics.mounts || 0) + 1;
+    metrics.mounted = (metrics.mounted || 0) + 1;
+    return () => { metrics.mounted--; };
+  }, []);
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
@@ -135,7 +157,7 @@ const CanvasTile = ({
     }
 
     return undefined;
-  }, [draw, resizeVersion]);
+  }, [draw]);
 
   return (
     <canvas

@@ -5,19 +5,22 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { build } from 'esbuild';
 import postcss from 'postcss';
 import tailwind from 'tailwindcss';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || '../.firebase/browser-tests/node_modules/playwright-core');
+const cycleDays=Number(process.env.CHART_DAYS || 90);
 
 const fixtures = `
 import { useSyncExternalStore } from 'react';
 import { PREFERENCE_DEFAULTS } from './src/lib/preferences';
 const listeners = new Set();
+const archivedCycles = [];
 const today = new Date(); today.setHours(12,0,0,0);
-const rows = Array.from({length:90}, (_,i) => {
-  const date = new Date(today); date.setDate(date.getDate() - 89 + i);
+const rows = Array.from({length:${cycleDays}}, (_,i) => {
+  const date = new Date(today); date.setDate(date.getDate() - ${cycleDays - 1} + i);
   const isoDate = date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
   return { id:'day-'+i, isoDate, cycleDay:i+1, temperature_raw:36.3+(i%5)*0.1,
     temperature_chart:36.3+(i%5)*0.1, time:'07:00', observations:'Sintético',
@@ -37,11 +40,26 @@ export const saveUserMetricsSnapshot = async () => {};
 export const useCycleDataContext = () => ({dataAvailability:{phase:'ready',hasData:true},refreshData:async()=>{}});
 export function useCycleData(){
  const currentCycle=useSyncExternalStore(subscribe,()=>cycle);
- return {currentCycle,archivedCycles:[],isLoading:false,addOrUpdateDataPoint:save,
+ return {currentCycle,archivedCycles,isLoading:false,addOrUpdateDataPoint:save,
  getMeasurementsForEntry:async record=>record.measurements??[],getCycleById:async()=>cycle};
 }`;
 const chartPath = path.resolve('src/components/FertilityChart.jsx');
-const chartSource = await readFile(chartPath, 'utf8');
+const baseline = process.env.CHART_BASELINE === '1';
+const sourceFor = async file => baseline
+  ? execFileSync('git',['show','859f6d1:'+file],{encoding:'utf8'}) : readFile(file,'utf8');
+const chartSource = await sourceFor('src/components/FertilityChart.jsx');
+const baselineFiles = new Map();
+if(baseline)for(const file of ['src/hooks/useFertilityChart.js','src/pages/ChartPage.jsx',
+  'src/components/chartElements/FertilityChartCanvasOverlay.jsx','src/components/chartElements/ChartTooltip.jsx',
+  'src/chart/renderers/canvas/CanvasTile.jsx']){
+  let contents=await sourceFor(file);
+  if(file.endsWith('CanvasTile.jsx'))contents=contents.replace('const draw = useCallback(() => {',
+    'const draw = useCallback(() => { const started=performance.now();')
+    .replace("canvas.style.visibility = 'visible';",`canvas.style.visibility = 'visible';
+      const m=window.__chartCanvasMetrics;m.draws=(m.draws||0)+1;m.drawMs=(m.drawMs||0)+performance.now()-started;
+      m.paintedPixels=(m.paintedPixels||0)+canvas.width*canvas.height;`);
+  baselineFiles.set(path.resolve(file),contents);
+}
 const bundle = await build({
   stdin: { resolveDir: process.cwd(), loader: 'jsx', contents: `
     import React from 'react';
@@ -50,13 +68,20 @@ const bundle = await build({
     import ChartPage from './src/pages/ChartPage.jsx';
     import ViewportHeightFix from './src/components/ViewportHeightFix.jsx';
     import {backLayers} from './src/lib/backNavigation';
-    window.nativeBack=()=>backLayers.at(-1)?.close();
+    // Match AndroidBackNavigation's Radix priority before registered layers.
+    window.nativeBack=()=>{
+      if(document.querySelector('[data-state="open"][role="dialog"], [data-state="open"][role="alertdialog"], [data-state="open"][role="menu"]'))
+        document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+      else backLayers.at(-1)?.close();
+    };
     createRoot(document.getElementById('root')).render(<React.StrictMode><MemoryRouter initialEntries={['/chart']}>
       <ViewportHeightFix/><ChartPage/>
     </MemoryRouter></React.StrictMode>);` },
   bundle: true, write: false, format: 'iife', alias: { '@': path.resolve('src') },
-  define: { 'process.env.NODE_ENV': '"development"', 'import.meta.env': '{"DEV":false}' },
+  define: { 'process.env.NODE_ENV': '"development"', 'import.meta': '{"env":{"DEV":true}}' },
   plugins: [{ name: 'synthetic-services-and-observation', setup(b) {
+    if(baseline)b.onLoad({filter:/\.(jsx|js)$/},args=>baselineFiles.has(args.path)
+      ? {contents:baselineFiles.get(args.path),loader:'jsx',resolveDir:path.dirname(args.path)} : undefined);
     b.onResolve({filter: /(?:AuthContext|CycleDataContext|ThermometerMetadataContext|useCycleData|userMetrics)(?:\.jsx?)?$/}, () => ({path:'fixtures',namespace:'synthetic'}));
     b.onLoad({filter: /.*/, namespace:'synthetic'}, () => ({contents:fixtures,loader:'js',resolveDir:process.cwd()}));
     b.onResolve({filter: /^@capacitor\/core$/}, () => ({path:'capacitor',namespace:'native-fixture'}));
@@ -94,6 +119,7 @@ const stable = (samples, expected, label) => {
 };
 try {
   for (const config of cases) {
+    if(process.env.CHART_CASE && !config.name.includes(process.env.CHART_CASE))continue;
     const page = await browser.newPage({viewport:{width:390,height:config.height}, reducedMotion:'reduce',
       ...(!config.android ? {userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1'} : {})});
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
@@ -102,6 +128,7 @@ try {
     await page.goto('http://chart.test/');
     await page.evaluate(config=>{
       window.testAndroid=config.android;
+      window.__chartCanvasMetrics={};
       ['top','right','bottom','left'].forEach((side,i)=>{
         document.documentElement.style.setProperty('--test-env-'+side,config.env[i]+'px');
         if(config.insets) document.documentElement.style.setProperty('--safe-area-inset-'+side,config.insets[i]+'px');
@@ -140,6 +167,16 @@ try {
           step:rounded(chart.getX(1)-chart.getX(0)),alignmentError:rounded(alignmentError)};
       };
       window.samples=[];window.capture=true;
+      window.interactions=[];
+      for (const type of ['pointerdown','click','focusin','focusout','scroll']) document.addEventListener(type,event=>{
+        const node=window.chartTest?.().node;if(!node)return;
+        const tip=document.querySelector('[aria-label="Editar sensación"]');
+        window.interactions.push({type,target:event.target?.getAttribute?.('aria-label')??event.target?.tagName,
+          scroll:[node.scrollLeft,node.scrollTop],extent:[node.scrollWidth,node.scrollHeight,node.clientWidth,node.clientHeight],
+          surface:box(document.querySelector('[data-chart-surface]')),tooltip:box(tip),
+          locked:document.body.getAttribute('data-scroll-locked'),dialogs:document.querySelectorAll('[role="dialog"][data-state="open"]').length,
+          viewport:[innerWidth,innerHeight,vv.width,vv.height,vv.offsetTop]});
+      },true);
       const sample=()=>{const value=window.geometrySnapshot();if(window.capture&&value)window.samples.push(value);requestAnimationFrame(sample);};
       requestAnimationFrame(sample);
     },config);
@@ -148,6 +185,8 @@ try {
     await page.waitForFunction(()=>window.chartTest?.().node?.scrollWidth>1000);
     await frames(page);
     const snapshot=()=>page.evaluate(()=>window.geometrySnapshot());
+    const metrics=()=>page.evaluate(()=>({...window.__chartCanvasMetrics,tiles:document.querySelectorAll('canvas').length,
+      pixels:[...document.querySelectorAll('canvas')].reduce((sum,c)=>sum+c.width*c.height,0)}));
     const startCapture=()=>page.evaluate(()=>{window.samples=[];window.capture=true;return window.geometrySnapshot();});
     const endCapture=()=>page.evaluate(()=>{window.capture=false;return window.samples;});
     stable(await endCapture(),await snapshot(),config.name+' first visible frame');
@@ -165,13 +204,43 @@ try {
         return {x:p.x,y:p.y,index};
       });
       await page.mouse.click(point.x,point.y);await frames(page);
-      assert.equal(await page.evaluate(()=>window.chartTest().activeIndex),point.index,'hit testing selects the displayed day');
+      assert.equal(await page.evaluate(()=>window.chartTest().activeIndex),point.index,
+        'hit testing selects the displayed day '+JSON.stringify(await page.evaluate(({x,y})=>({target:document.elementFromPoint(x,y)?.outerHTML?.slice(0,350),dialogs:document.querySelectorAll('[role="dialog"]').length,scrolling:window.chartTest().isScrolling}),point)));
     };
     const closeViaBack=async()=>{
       if(config.android) await page.evaluate(()=>window.nativeBack());
       else await page.evaluate(()=>history.back());
       await frames(page);
     };
+    if(process.env.CHART_BENCH){
+      await seek('start');
+      const before=await metrics();
+      await openTooltip();const selected=await metrics();
+      if(!baseline)assert.equal(selected.draws,before.draws,'day selection does not repaint Canvas');
+      await page.getByRole('button',{name:'Editar observaciones',exact:true}).click();await frames(page);
+      await page.locator('[role="dialog"] textarea').fill('Draft');await frames(page);
+      await page.evaluate(()=>window.setKeyboard(410));await frames(page);
+      const editing=await metrics();
+      console.log(JSON.stringify({baseline,days:cycleDays,before,selected,editing}));
+      if(!baseline)assert.equal(editing.draws,before.draws,'editor and keyboard do not repaint Canvas');
+      break;
+    }
+    if(process.env.CHART_DIAG_QUICK){
+      await seek('start');
+      for(const mode of ['locator','coordinates','dom']){
+        await openTooltip();
+        await page.evaluate(()=>window.interactions=[]);
+        const button=page.getByRole('button',{name:'Editar sensación',exact:true});
+        const before=await snapshot();
+        if(mode==='locator')await button.click();
+        if(mode==='coordinates'){const r=await button.boundingBox();await page.mouse.click(r.x+r.width/2,r.y+r.height/2);}
+        if(mode==='dom')await button.evaluate(node=>node.click());
+        await frames(page);
+        console.log(JSON.stringify({mode,before,after:await snapshot(),events:await page.evaluate(()=>window.interactions)}));
+        await closeViaBack();await seek('start');
+      }
+      break;
+    }
     // Both entrance and each artificial rotation must paint only the final size.
     for (const position of ['start','middle','end']) {
       await seek(position);
@@ -185,6 +254,8 @@ try {
         const finalSize=JSON.stringify(final.size);
         const changed=samples.findIndex(s=>JSON.stringify(s.size)===finalSize);
         assert.ok(changed>=0,'rotation reached final size');
+        const firstChange=samples.findIndex(s=>JSON.stringify(s)!==JSON.stringify(samples[0]));
+        if(firstChange>=0)stable(samples.slice(firstChange),final,config.name+' no intermediate rotation geometry');
         stable(samples.slice(changed),final,config.name+' rotation '+position);
         if(position==='start')assert.equal(final.scroll[0],0,'real content origin survives rotation');
         if(turn===0){
@@ -204,12 +275,23 @@ try {
           ['Editar apariencia','back',false],['Añadir símbolo','back',false],
           ['Gestionar temperaturas','back',false],
         ]){
+          if(process.env.CHART_TRACE)console.log(config.name,{rotated,position,label});
           await openTooltip();
           const before=await startCapture();
-          await page.getByRole('button',{name:label,exact:true}).click();await frames(page);
+          const beforeDraws=(await metrics()).draws;
+          await page.evaluate(()=>window.interactions=[]);
+          const action=page.getByRole('button',{name:label,exact:true});
+          if(process.env.CHART_DIAG==='coordinates'){const r=await action.boundingBox();await page.mouse.click(r.x+r.width/2,r.y+r.height/2);}
+          else if(process.env.CHART_DIAG==='dom')await action.evaluate(node=>node.click());
+          else await action.click();await frames(page);
+          if(process.env.CHART_DIAG && label==='Editar sensación'){
+            console.log(JSON.stringify({mode:process.env.CHART_DIAG,before,after:await snapshot(),events:await page.evaluate(()=>window.interactions)}));
+            await browser.close();process.exit();
+          }
           if(closing==='save')await page.locator('[role="dialog"] textarea').fill('Observación sintética guardada');
           if(closing==='cancel')await page.locator('[role="dialog"] textarea').fill('Borrador para descartar');
           if(keyboard){await page.evaluate(()=>window.setKeyboard(410,12));await frames(page);}
+          assert.equal((await metrics()).draws,beforeDraws,'opening, draft and IME must not repaint static Canvas');
           stable(await endCapture(),before,config.name+' open '+label);
           await startCapture();await frames(page,12);
           stable(await endCapture(),before,config.name+' held '+label);
@@ -229,6 +311,7 @@ try {
           await startCapture();
           await page.evaluate(()=>window.setKeyboard(null));await frames(page,16);
           stable(await endCapture(),before,config.name+' restored '+label);
+          if(closing!=='save')assert.equal((await metrics()).draws,beforeDraws,'cancel/back and recovery must not repaint static Canvas');
         }
       }
     }
