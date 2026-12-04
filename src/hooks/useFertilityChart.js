@@ -3,7 +3,7 @@ import computePeakStatuses from '@/lib/computePeakStatuses';
 import { normalizePeakStatus } from '@/chart/core/peakStatusUtils';
 import { buildChartRenderModel } from '@/chart/core/buildChartRenderModel';
 import { computeChartLayout } from '@/chart/core/computeChartLayout';
-import { isLegacyChartDisplay, normalizeChartDisplayConfig } from '@/chart/core/chartDisplayConfig';
+import { normalizeChartDisplayConfig } from '@/chart/core/chartDisplayConfig';
 import {
   calculateTodayIndex,
   getCorrectedPriorityWarnings,
@@ -886,7 +886,8 @@ if (isFullScreen) {
       
       const tempRange = tempMax - tempMin;
       
-      const personalizedLayout = !exportMode && !isLegacyChartDisplay(normalizeChartDisplayConfig(displayConfig));
+      const normalizedDisplay = normalizeChartDisplayConfig(displayConfig);
+      const personalizedLayout = !exportMode && !(normalizedDisplay.preset === 'standard' && normalizedDisplay.thermalMode === 'curve');
       // Custom columns are derived from the viewport, not the legacy total width.
       // Keep that irrelevant width update out of the paint dependencies on Apply.
       const effectiveWidth = personalizedLayout ? dimensions.viewportWidth : dimensions.width;

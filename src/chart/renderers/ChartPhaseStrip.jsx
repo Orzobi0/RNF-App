@@ -43,13 +43,18 @@ export default function ChartPhaseStrip({ block, chartRef, chartWidth, padding, 
         <rect x={segment.bounds.x} y={block.bottom - 2} width={segment.bounds.width} height={2} fill={color} />
         <rect x={segment.bounds.x} y={block.top} width={segment.bounds.width} height={block.height}
           fill="transparent" role="button" aria-label={explanation} tabIndex={0} pointerEvents="all"
-          className="outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-[-2px]"
-          style={{ outlineColor: color }}
+          className="peer" style={{ outline: 'none' }}
           data-chart-interactive="true" data-chart-phase-interactive="true"
           onClick={event => onActivate(segment, event)}
           onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') onActivate(segment, event); }}>
           <title>{explanation}</title>
         </rect>
+        {/* Tailwind outline-none uses a transparent solid outline. Setting its
+            color made a permanent perimeter. Keep keyboard focus inside the
+            visible segment, separate from the shared phase boundaries. */}
+        <rect x={left + 4} y={block.top + 4} width={Math.max(0, right - left - 8)} height={block.height - 8}
+          fill="none" stroke={color} strokeWidth={1} strokeDasharray="3 2"
+          className="pointer-events-none opacity-0 peer-focus-visible:opacity-100" data-phase-focus="true" />
         {label && <text x={(left + right) / 2} y={block.center - 1} textAnchor="middle" dominantBaseline="middle"
           fontFamily={DEFAULT_TEXT_FONT_FAMILY} fontSize={12} fontWeight={600} fill={color} data-phase-label="true">{label}</text>}
       </g>;

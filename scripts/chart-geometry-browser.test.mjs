@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { build } from 'esbuild';
 import postcss from 'postcss';
 import tailwind from 'tailwindcss';
+import { checkAdvanced } from './helpers/chart-advanced-checks.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || '../.firebase/browser-tests/node_modules/playwright-core');
 const cycleDays=Number(process.env.CHART_DAYS || 90);
@@ -126,7 +127,7 @@ const stable = (samples, expected, label) => {
 try {
   for (const config of cases) {
     if(process.env.CHART_CASE && !config.name.includes(process.env.CHART_CASE))continue;
-    const page = await browser.newPage({viewport:{width:390,height:config.height}, reducedMotion:'reduce',
+    const page = await browser.newPage({viewport:{width:process.env.CHART_ADVANCED ? [320,360,390,430][cases.indexOf(config)] : 390,height:config.height}, reducedMotion:'reduce',
       ...(!config.android ? {userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1'} : {})});
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
     await page.route('**/*',route=>route.request().url()==='http://chart.test/'
@@ -223,6 +224,11 @@ try {
         await page.getByRole('button',{name:'Ajustes',exact:true}).click(); await frames(page);
         await page.getByRole('button',{name:'Personalizar gráfica',exact:true}).click(); await frames(page);
       };
+      if(process.env.CHART_ADVANCED) {
+        checks += await checkAdvanced({page,frames,metrics,snapshot,openCustomization,closeViaBack,openTooltip,seek});
+        assert.deepEqual(errors,[]);
+        await page.close();continue;
+      }
       for(const [label,preset,thermalMode] of [['Equilibrada','balanced','curve'],['Moco cervical','mucus','hidden'],['Moco + temperatura','mucusTemperature','numeric'],['Estándar','standard','curve']]) {
         await seek('middle'); await openTooltip();
         const index=await page.evaluate(()=>window.chartTest().activeIndex);

@@ -1,4 +1,4 @@
-import { normalizeChartDisplayConfig, isLegacyChartDisplay } from './chartDisplayConfig';
+import { normalizeChartDisplayConfig, isLegacyChartDisplay, getChartVisibleDays } from './chartDisplayConfig';
 import { computePersonalizedLayout } from './computePersonalizedLayout';
 const BASE_FONT_SIZE = 9;
 const GRAPH_BOTTOM_LIFT_ROWS = 1.5;
@@ -210,10 +210,17 @@ export const computeChartLayout = ({
         ? 1.06
         : 1.12;
   const isDenseExport = exportMode && isFullScreen && isLandscapeVisual && visibleDays >= 28;
+  const config = normalizeChartDisplayConfig(exportMode ? null : displayConfig);
+  // Standard's historical responsive typography also depends on total width.
+  // A column-count edit must not change its curve height through that dependency.
+  const originalVisibleDays = getChartVisibleDays('standard', { isFullScreen, orientation, forceLandscape });
+  const referenceWidth = !exportMode && !isLegacyChartDisplay(config) && config.preset === 'standard' && config.thermalMode === 'curve' && visibleDays !== originalVisibleDays
+    ? chartWidth * visibleDays / originalVisibleDays
+    : chartWidth;
 
   const fontContext = {
     isFullScreen,
-    chartWidth,
+    chartWidth: referenceWidth,
     viewportHeight,
     dataPointCount,
     exportMode,
@@ -253,13 +260,13 @@ export const computeChartLayout = ({
   const computedRight = isFullScreen
     ? Math.max(
       isLandscapeVisual ? 16 : 30,
-      Math.min(chartWidth, viewportWidth) * (isLandscapeVisual ? 0.01 : 0.05)
+      Math.min(referenceWidth, viewportWidth) * (isLandscapeVisual ? 0.01 : 0.05)
     )
     : 50;
   const computedLeft = isFullScreen
     ? Math.max(
       isLandscapeVisual ? 45 : 20,
-      Math.min(chartWidth, viewportWidth) * (isLandscapeVisual ? 0.02 : 0.05)
+      Math.min(referenceWidth, viewportWidth) * (isLandscapeVisual ? 0.02 : 0.05)
     )
     : 50;
   const cappedRotatedEndInset = isLandscapeVisual
@@ -383,7 +390,6 @@ export const computeChartLayout = ({
       graphBottomLiftRows: GRAPH_BOTTOM_LIFT_ROWS,
     },
   };
-  const config = normalizeChartDisplayConfig(exportMode ? null : displayConfig);
   if (exportMode || isLegacyChartDisplay(config)) return legacy;
   return computePersonalizedLayout(legacy, config, { dataPointCount, visibleDays, showRelationsRow, tempMin, tempMax, isFullScreen });
 };

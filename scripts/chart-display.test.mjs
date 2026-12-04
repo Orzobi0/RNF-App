@@ -95,8 +95,8 @@ test('export always retains the existing layout regardless of saved presentation
   }
 });
 
-test('individual model parameters remain usable without adding advanced controls', () => {
-  const displayConfig = config.normalizeChartDisplayConfig({ preset: 'standard', textSize: 14, rowWeights: { sensation: 2 }, days: { landscapeInline: 10 } });
+test('individual model parameters distribute available space without changing inline day preferences', () => {
+  const displayConfig = config.normalizeChartDisplayConfig({ preset: 'standard', textSize: 14, curveRatio: 0.4, rowWeights: { sensation: 2 }, days: { landscapeInline: 10 } });
   const layout = computeChartLayout({ ...input, displayConfig });
   assert.equal(layout.bottomRowsResponsiveFontSize(), 14);
   assert.ok(layout.rows.blocks.sensation.height > layout.rows.blocks.appearance.height);
@@ -198,7 +198,7 @@ test('sheet draft is isolated: choosing cards makes no apply call, cancellation 
   const h = hooks();
   const calls = [];
   const { ChartCustomizationSheet } = await loadFrontend('src/components/chartElements/ChartCustomizationSheet.jsx', {
-    ...h.bindings, ...config, useBackClose: () => {}, Dialog: {}, standardPreview: '', balancedPreview: '', mucusPreview: '', numericPreview: '',
+    ...h.bindings, ...config, useBackClose: () => {}, Dialog: {}, ArrowLeft: 'svg', ChevronRight: 'svg', SlidersHorizontal: 'svg', ChartAdvancedCustomization: 'advanced', standardPreview: '', balancedPreview: '', mucusPreview: '', numericPreview: '',
   }, ['ChartCustomizationSheet'], s => s.replace('export default function ChartCustomizationSheet', 'function ChartCustomizationSheet'));
   const value = config.normalizeChartDisplayConfig('standard');
   const render = () => h.render(() => ({ props: { value: ChartCustomizationSheet({ value, onApply: v => calls.push(v), onClose: () => calls.push('close') }) } }));
@@ -281,7 +281,77 @@ test('hidden temperature indicator detects measurements without changing effecti
 });
 
 test('modified JSX and JS parse without building the application', async () => {
-  for (const file of ['src/pages/ChartPage.jsx', 'src/components/FertilityChart.jsx', 'src/components/chartElements/ChartLeftLegend.jsx', 'src/hooks/useFertilityChart.js', 'src/components/chartElements/ChartTooltip.jsx', 'src/chart/renderers/ChartPhaseStrip.jsx', 'src/components/chartElements/HiddenTemperatureIndicator.jsx']) {
+  for (const file of ['src/pages/ChartPage.jsx', 'src/components/FertilityChart.jsx', 'src/components/chartElements/ChartLeftLegend.jsx', 'src/hooks/useFertilityChart.js', 'src/components/chartElements/ChartTooltip.jsx', 'src/chart/renderers/ChartPhaseStrip.jsx', 'src/components/chartElements/HiddenTemperatureIndicator.jsx', 'src/components/chartElements/ChartAdvancedCustomization.jsx', 'src/components/chartElements/ChartDisplayPreview.jsx']) {
     await transform(await readFile(file, 'utf8'), { loader: 'jsx' });
   }
+});
+
+test('Standard parameters preserve its curve and columns unless explicitly adjusted; reset is exact', () => {
+  for (const { input: context, expected } of fixtures) {
+    const original = computeChartLayout(context);
+    for (const patch of [{ textSize: 16 }, { rowWeights: { sensation: 4 } }, { days: { portrait: 3, landscape: 6, landscapeInline: 14 } }]) {
+      const actual = computeChartLayout({ ...context, displayConfig: config.normalizeChartDisplayConfig({ preset: 'standard', ...patch }) });
+      assert.equal(actual.graphBottomY, original.graphBottomY);
+      assert.equal(actual.chartAreaHeight, original.chartAreaHeight);
+      assert.equal(actual.getY(36.5), original.getY(36.5));
+      assert.deepEqual(actual.dayBounds, original.dayBounds);
+      assert.equal(actual.padding.top, original.padding.top);
+      assert.equal(actual.rows.dateRowY, original.rows.dateRowY);
+    }
+    const explicit = computeChartLayout({ ...context, displayConfig: config.normalizeChartDisplayConfig({ preset: 'standard', curveRatio: 0.2 }) });
+    assert.equal(explicit.chartAreaHeight, Math.max(160, (original.viewportHeight - original.padding.top) * 0.2));
+    assert.deepEqual(JSON.parse(JSON.stringify(computeChartLayout({ ...context, displayConfig: config.normalizeChartDisplayConfig('standard') }))), expected);
+  }
+});
+
+test('customization marker and horizontal control preserve both Standard defaults without migrations', () => {
+  const standard = config.normalizeChartDisplayConfig('standard');
+  assert.equal(config.isCustomizedChartDisplay(standard), false);
+  assert.equal(config.isCustomizedChartDisplay({ ...standard, days: { ...standard.days, portrait: 7 } }), true);
+  assert.deepEqual(config.withHorizontalDays(standard, 12).days, { portrait: 8, landscape: 12, landscapeInline: 20 });
+  assert.deepEqual(config.withHorizontalDays(standard, 28).days, { portrait: 8, landscape: 28, landscapeInline: 28 });
+  assert.equal(config.withHorizontalDays('mucus', 12).days.landscapeInline, 12);
+  const stored = { ...standard, days: { portrait: 2, landscape: 35, landscapeInline: 31 }, textSize: 9 };
+  assert.deepEqual(config.normalizeChartDisplayConfig(stored), stored);
+});
+
+test('changing only Standard day count in a short cycle cannot resize its historical curve', () => {
+  for (const orientation of ['portrait', 'landscape']) for (const isFullScreen of [false, true]) for (const count of [2, 8, 28]) {
+    const make = displayConfig => {
+      const visibleDays = config.getChartVisibleDays(displayConfig, {orientation, isFullScreen});
+      const width = 390, height = orientation === 'portrait' ? 640 : 320;
+      const usable = isFullScreen && orientation === 'portrait' ? width - 30 : width;
+      return computeChartLayout({ ...input, displayConfig, orientation, isFullScreen, visibleDays, dataPointCount: count,
+        dimensions: { width: usable / visibleDays * count, viewportWidth: width, height, viewportHeight: height } });
+    };
+    const original = make(config.normalizeChartDisplayConfig('standard'));
+    const customized = make(config.normalizeChartDisplayConfig({preset:'standard',days:{portrait:3,landscape:6,landscapeInline:14}}));
+    assert.ok(Math.abs(customized.graphBottomY - original.graphBottomY) < 1e-8);
+    assert.ok(Math.abs(customized.chartAreaHeight - original.chartAreaHeight) < 1e-8);
+    const largeText = make(config.normalizeChartDisplayConfig({preset:'standard',textSize:16}));
+    assert.ok(largeText.getX(1) - largeText.getX(0) >= 44 - 1e-8);
+    assert.ok(Math.abs(largeText.graphBottomY - original.graphBottomY) < 1e-8);
+  }
+});
+
+test('extreme custom geometry stays finite, contiguous and respects minimums and export at four widths', () => {
+  for (const preset of Object.keys(config.CHART_PRESETS)) for (const width of [320, 360, 390, 430])
+    for (const landscape of [false, true]) for (const large of [false, true]) {
+      const displayConfig = config.normalizeChartDisplayConfig({ preset, days: { portrait: large ? 10 : 3, landscape: large ? 28 : 6 },
+        curveRatio: ['standard', 'balanced'].includes(preset) ? large ? 0.7 : 0.2 : 0.4,
+        textSize: large ? 16 : preset === 'standard' ? 9 : 11,
+        rowWeights: { sensation: large ? 4 : 0.25, appearance: large ? 0.25 : 4, observations: 1 } });
+      const context = { ...input, displayConfig, orientation: landscape ? 'landscape' : 'portrait', isFullScreen: landscape,
+        dimensions: { ...input.dimensions, width: width * 8, viewportWidth: width, height: landscape ? 260 : 640, viewportHeight: landscape ? 260 : 640 },
+        visibleDays: config.getChartVisibleDays(displayConfig, { orientation: landscape ? 'landscape' : 'portrait', isFullScreen: landscape }) };
+      const layout = computeChartLayout(context);
+      for (const key of ['sensation', 'appearance', 'observations']) assert.ok(layout.rows.blocks[key].height >= layout.rows.rowLineHeight * 3 - 1e-8);
+      assert.ok(Number.isFinite(layout.scrollableContentHeight) && layout.scrollableContentHeight > 0);
+      assert.ok(layout.dayBounds.every(d => d.width > 0));
+      for (let i = 1; i < layout.dayBounds.length; i++) assert.equal(layout.dayBounds[i - 1].right, layout.dayBounds[i].left);
+      if (displayConfig.thermalMode === 'curve') assert.ok(layout.chartAreaHeight >= 160);
+      else assert.equal(layout.rows.blocks.interpretation.height, 34);
+      assert.deepEqual(JSON.parse(JSON.stringify(computeChartLayout({ ...context, exportMode: true }))),
+        JSON.parse(JSON.stringify(computeChartLayout({ ...context, displayConfig: null, exportMode: true }))));
+    }
 });

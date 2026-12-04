@@ -29,7 +29,7 @@ const bundle = await build({
       window.scenario=(name)=>setProps(p=>({...p,cycleId:name,data:records(name==='long'?365:name==='single'?1:28,name==='empty'),
         isArchivedCycle:name==='archived',cycleEndDate:name==='archived'?'2025-01-21':null,
         fertilityStartConfig:{calculators:{cpm:true,t8:true},combineMode:'estandar',postpartum:name==='postpartum'}}));
-      const config=useMemo(()=>normalizeChartDisplayConfig(props.preset),[props.preset]);
+      const config=useMemo(()=>normalizeChartDisplayConfig({preset:props.preset,...props.customization}),[props.preset,props.customization]);
       return <FertilityChart {...props} fertilityCalculatorCycles={calculatorCycles} displayConfig={config} visibleDays={getChartVisibleDays(config,props)} reduceMotion
         onShowPhaseInfo={payload=>{window.explanation=payload;}}/>;
     }
@@ -87,10 +87,25 @@ try {
       }
     }
   }
+  for(const scenario of ['normal','archived','long']) {
+    await page.evaluate(name=>window.scenario(name),scenario);await settle();
+    await configure({preset:'standard',customization:null,showInterpretation:true});
+    const expected=await state();
+    for(const preset of ['standard','balanced','mucus','mucusTemperature']) for(const large of [false,true]) {
+      await configure({preset,customization:{textSize:large?16:preset==='standard'?9:11,
+        curveRatio:large?0.7:0.2,days:{portrait:large?10:3,landscape:large?28:6,landscapeInline:large?28:6},
+        rowWeights:{sensation:large?4:0.25,appearance:large?0.25:4,observations:1}}});
+      const actual=await state();
+      assert.deepEqual(actual.fertilityStart,expected.fertilityStart,'custom sizes preserve RNF');checks++;
+      assert.deepEqual(actual.segments,expected.segments,'custom sizes preserve intervals/statuses/reasons');checks++;
+    }
+  }
   await page.evaluate(()=>window.scenario('long'));await settle();
-  for(const width of [320,360,390,430]) for(const rotated of [false,true]) for(const preset of ['standard','balanced','mucus','mucusTemperature']) {
-    await page.setViewportSize({width,height:844});
-    await configure({preset,isFullScreen:rotated,forceLandscape:rotated,orientation:'portrait',showInterpretation:true});
+  for(const width of [320,360,390,430]) for(const mode of ['portrait','rotated','landscape-full','landscape-inline']) for(const preset of ['standard','balanced','mucus','mucusTemperature']) {
+    const landscape=mode.startsWith('landscape');
+    await page.setViewportSize({width:landscape?844:width,height:landscape?width:844});
+    await configure({preset,isFullScreen:mode==='rotated'||mode==='landscape-full',forceLandscape:mode==='rotated',orientation:landscape?'landscape':'portrait',showInterpretation:true,
+      customization:{textSize:16,curveRatio:preset==='standard'?null:0.7,days:{portrait:10,landscape:28,landscapeInline:28},rowWeights:{sensation:4,appearance:0.25,observations:1}}});
     await page.evaluate(()=>{const {node,getX}=window.chartState();node.scrollLeft=getX(180);node.dispatchEvent(new Event('scroll'));});await settle();
     const before=(await state()).geometry;
     await configure({showInterpretation:false});assert.deepEqual((await state()).geometry,before,'size/rotation off stable');checks++;
@@ -120,10 +135,24 @@ try {
       }
     }
   }
+  // Inspect actual adjacent phase geometry and computed SVG styles at their seam.
+  await page.evaluate(()=>window.scenario('normal'));await settle();
+  await configure({preset:'mucus',customization:null,isFullScreen:false,forceLandscape:false,orientation:'portrait'});
+  await page.setViewportSize({width:390,height:844});await settle();
+  const seam=await page.evaluate(()=>{
+    const {node,interpretationSegments:s}=window.chartState();
+    node.scrollLeft=s[0].bounds.x+s[0].bounds.width-100;node.dispatchEvent(new Event('scroll'));
+    return s.every((p,i)=>!i||s[i-1].endIndex+1!==p.startIndex||Math.abs(s[i-1].bounds.x+s[i-1].bounds.width-p.bounds.x)<1e-8);
+  });await settle();assert.ok(seam,'contiguous RNF intervals share one boundary');checks++;
+  assert.ok(await page.locator('[data-chart-phase-strip] [role="button"]').evaluateAll(nodes=>nodes.every(r=>getComputedStyle(r).outlineStyle==='none'&&getComputedStyle(r).stroke==='none')),'no permanent perimeter');checks++;
+  await page.mouse.click(10,10);
+  assert.ok(await page.locator('[data-phase-focus]').evaluateAll(nodes=>nodes.every(r=>getComputedStyle(r).opacity==='0')));checks++;
+  await page.locator('[data-chart-phase-strip] [role="button"]').first().press('Enter');
+  assert.equal(await page.locator('[data-phase-focus]').first().evaluate(r=>getComputedStyle(r).opacity),'1','keyboard focus stays accessible');checks++;
   await configure({preset:'mucusTemperature',isFullScreen:false,forceLandscape:false});
   await mkdir('.firebase/chart-refinement',{recursive:true});
   await page.screenshot({path:'.firebase/chart-refinement/numeric-phases.png'});
   await configure({preset:'mucus'});await page.screenshot({path:'.firebase/chart-refinement/mucus-phases.png'});
   assert.deepEqual(errors,[]);
-  console.log('PASS: '+checks+' interpretation, geometry and interaction checks; 4 widths, portrait and rotated landscape.');
+  console.log('PASS: '+checks+' interpretation, geometry and interaction checks; 4 widths, portrait, rotated, fullscreen and inline landscape.');
 } finally { await browser.close(); }

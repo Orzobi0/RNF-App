@@ -398,7 +398,7 @@ Se mantienen pendientes AND-05/05B y la matriz AND-07. No se han modificado RNF,
 
 ## GRAF-01: personalización de la gráfica, fase 1
 
-Implementación inicial `3b5c0f2`, refinada localmente en `nov26` el 3/12/2026, **pendiente de aceptación visual y validación física por el usuario**. Se conserva la maqueta HTML local previa y se ha consultado la identidad visual. Esta tanda no cierra AND-05C ni inicia la fase avanzada.
+La fase 1, refinada en `nov26`, ha sido probada manualmente y aceptada por el usuario en funcionamiento, fluidez y presentación en su entorno de prueba (confirmación del 4/12/2026). Esta aceptación no equivale a completar la matriz Android/iPhone ni cierra AND-05C. Se conserva la maqueta histórica; prevalecen el código refinado y las decisiones actuales. La fase 2 se detalla a continuación de esta sección.
 
 ### Decisiones de implementación
 
@@ -462,4 +462,87 @@ Remove-Item Env:CHART_DISPLAY
 
 ```
 
-Pendiente: aceptación visual en la aplicación, Android/iPhone físicos, teclado y Atrás reales, giro con panel abierto, persistencia real tras recarga/cambio de cuenta y completar AND-05C. No se realizó prueba autenticada contra Firebase/Hosting; el guardado se verificó con el servicio sintético. Se deja como tarea independiente el anclaje inferior de **Personalizar gráfica** y **Ajustes de interpretación**. No se han hecho migraciones, cambios RNF, exportación, controles avanzados, build Android, Capacitor sync, commit, push, merge ni despliegue. Tampoco se generó build web: la compilación de los arneses fue en memoria.
+Aceptación visual/funcional de fase 1 recibida del usuario. Siguen pendientes la matriz Android/iPhone, teclado y Atrás reales, giro con panel abierto, persistencia real tras recarga/cambio de cuenta y completar AND-05C. No se realizó prueba autenticada contra Firebase/Hosting; el guardado se verificó con el servicio sintético. Se deja como tarea independiente el anclaje inferior de **Personalizar gráfica** y **Ajustes de interpretación**. No se han hecho migraciones, cambios RNF, exportación, controles avanzados, build Android, Capacitor sync, commit, push, merge ni despliegue. Tampoco se generó build web: la compilación de los arneses fue en memoria.
+
+
+## GRAF-01: personalización avanzada, fase 2
+
+Implementada localmente en `nov26` el 4/12/2026, partiendo del refinamiento de fase 1 aceptado por el usuario. Sin commit, push, merge, despliegue, build Android ni Capacitor sync. Fase 3 sin iniciar.
+
+### Funcionamiento y decisiones
+
+- Las cuatro tarjetas siguen siendo el acceso sencillo. «Personalización avanzada — Ajustar tamaños y proporciones» abre una segunda vista dentro del mismo panel Radix, con el nombre del preset. La flecha y Atrás/Escape regresan a las tarjetas conservando el borrador; no se añade otro diálogo ni nivel de historial. Cerrar o Cancelar descarta; Aplicar guarda una única configuración; un error mantiene los valores y permite reintentar.
+- Solo hay controles de curva para Estándar y Equilibrada. Las vistas de moco conservan su modo térmico, su franja de 34 px y, en la numérica, su fila automática. No hay selector térmico, controles de franja, colores o posiciones. El editor presenta el modo del preset que se aplicará; abrirlo no reescribe preferencias antiguas.
+- «Personalizada» compara la configuración completa con los valores originales. Reabrir recupera sus parámetros guardados. Volver de avanzada conserva el borrador; elegir expresamente una tarjeta carga sus valores originales. Restablecer actúa sobre el preset actual y no guarda hasta Aplicar.
+- La vista previa usa 28 registros sintéticos con textos cortos/largos, temperaturas y símbolos; comparte `computeChartLayout`, `buildChartRenderModel` y los dibujantes Canvas. Una sola superficie de ejemplo, sin `FertilityChart`, hooks de datos, RNF, listeners de gráfica, consultas o escrituras. La orientación Horizontal representa fullscreen; la miniatura está reducida y se acompaña de una muestra de texto. Su franja se identifica como ejemplo, sin interpretar los datos sintéticos. Modificar el borrador no llega a la gráfica real.
+- Estándar sin personalizar conserva el camino histórico exacto. `curveRatio: null` sigue significando altura automática original. La personalización estándar aplica únicamente las dimensiones solicitadas sobre la geometría histórica: mantiene cabecera, paleta, ejes y curva al ajustar texto/pesos/columnas. Se evita que la dependencia histórica de fuente respecto a anchura total redimensione la curva al cambiar días en ciclos cortos. Si la letra requiere más anchura, se amplía el paso de columna hasta el mínimo legible; no se encoge la letra para forzar el objetivo de días. Cambiar solo columnas no activa la distribución nueva de filas. Restablecer recupera el algoritmo original completo.
+- `rowWeights` reparte el espacio restante después de las alturas mínimas; no son tres alturas absolutas. Si las tres filas ya están en el mínimo, no hay espacio repartible y el deslizador puede no producir un cambio visible en esa orientación. Con texto grande se permite crecer hacia el scroll, conservando la curva solicitada. No se toca la retención del viewport ni la rotación AND-05C.
+- No se cambia el modelo/versionado de preferencias, ni hay migraciones, perfiles, colecciones o consultas nuevas. RNF, CPM, T-8, día pico, posparto, ajustes manuales, selección/corrección/descarte de mediciones y PDF/PNG siguen sus rutas existentes. Se conserva la recuperación temporal explícita de curva.
+
+### Límites efectivos
+
+| Control | Límites y comportamiento |
+| --- | --- |
+| Días verticales | 3–10, paso 1. Objetivo sujeto a legibilidad. |
+| Días horizontales | 6–28, paso 1. Estándar conserva por defecto 20 fullscreen / 28 inline; al mover el control, inline = fullscreen + 8, limitado a 28. Los demás presets usan el mismo objetivo en ambas vistas. Ambos valores se muestran. La lectura no unifica preferencias anteriores. |
+| Curva | 20–70 %, paso 5 %. Estándar añade una primera posición «Original», que guarda `null`, no 15 % ni 40 %. El 15 es solo la posición interna anterior a 20 en el input. Las proporciones explícitas respetan 160 px mínimos. |
+| Pesos de filas | 0,25–4, paso 0,25. Mínimo de tres interlíneas; el exceso se reparte según los pesos. |
+| Texto | Estándar 9–16 px; otros presets 11–16 px, paso 1. Se conserva la adaptación tipográfica histórica de Estándar. |
+
+La normalización existente sigue admitiendo días 2–40 y texto 9–16. Si una preferencia anterior válida está fuera del rango inicial de un control, este incluye ese valor para mostrarlo sin sobrescribirlo al abrir. En vistas no estándar el tamaño efectivo mínimo sigue siendo 11 px. El mínimo de columna personalizada es `texto × 2 + 12` px (`texto × 3,5 + 12` en modo numérico). Estándar original queda exento para conservar su densidad histórica exacta; Estándar personalizado respeta el mínimo cuando lo requiere. Los mínimos pueden reducir los días completos visibles.
+
+### Unión entre fases: diagnóstico y corrección
+
+Inspección de geometría y estilos computados en Edge: los segmentos contiguos compartían límites (por ejemplo 710 → 710), los rectángulos tenían `stroke: none`, pero el objetivo interactivo presentaba un `outline` sólido de 2 px incluso sin foco. `outline-none` de Tailwind crea un contorno transparente; `outlineColor` explícito lo convertía en borde permanente. Al enfocar, además aparecía el contorno de 1 px.
+
+Se elimina ese contorno permanente y se representa el foco por teclado con un trazo discontinuo interior visible solo con `:focus-visible`. Fondos y barras inferiores de 2 px ocupan los intervalos íntegros, sin recortes ni desplazamientos. Las columnas personalizadas calculan cada límite compartido con la misma expresión para evitar diferencias de redondeo. No se cambian índices, intervalos, estados, colores semánticos ni explicaciones RNF.
+
+### Archivos de esta fase
+
+| Área | Archivos y motivo |
+| --- | --- |
+| Panel | `src/components/chartElements/ChartCustomizationSheet.jsx`: segunda vista, navegación y marca de personalización; `ChartAdvancedCustomization.jsx` (nuevo): controles accesibles y borrador; `ChartDisplayPreview.jsx` (nuevo): vista previa ligera con renderizador compartido. |
+| Modelo y geometría | `src/chart/core/chartDisplayConfig.js`: detección de personalización, distinción de días horizontales y legado; `computeChartLayout.js`: independencia de anchura y altura históricas; `computePersonalizedLayout.js`: ajustes de Estándar, mínimos y límites comunes; `src/hooks/useFertilityChart.js`: conservar la entrada de anchura histórica para Estándar. |
+| Representación | `src/chart/renderers/canvas/drawBottomRows.js`: texto adaptable en Estándar personalizado sin cambiar su paleta; `src/chart/renderers/ChartPhaseStrip.jsx`: retirar contorno permanente y mantener foco accesible. |
+| Pruebas | `scripts/chart-display.test.mjs`, `scripts/chart-interpretation-browser.test.mjs`, `scripts/chart-geometry-browser.test.mjs`, `scripts/helpers/chart-advanced-checks.mjs` (nuevo). |
+| Seguimiento | `docs/PENDIENTES.md`, `docs/android-staging.md`. |
+
+### Validación automática
+
+| Prueba ejecutada | Resultado |
+| --- | --- |
+| `chart-display.test.mjs` | **22/22**. Normalización, valores anteriores, personalización, ocho geometrías históricas exactas de Estándar, independencia de parámetros también en ciclos cortos, extremos, límites de columnas, franja, exportación y modelos compartidos. |
+| `chart-interpretation-browser.test.mjs` | **397 comprobaciones correctas**. RNF/intervalos/estados/explicaciones iguales con personalización, ciclos cortos/largos/archivados/posparto/sin mediciones, 320/360/390/430, vertical, giro simulado, horizontal fullscreen e inline. Geometría/scroll estables al alternar interpretación, zonas de interacción, foco accesible y uniones sin contorno permanente. |
+| `CHART_DISPLAY=1`, `chart-geometry-browser.test.mjs` | **268 comprobaciones correctas** del flujo sencillo de fase 1, con interpretación, icono, error y curva temporal conservados. |
+| `CHART_DISPLAY=1 CHART_ADVANCED=1`, mismo script | **568 comprobaciones correctas**, cuatro anchos: controles por preset, ambas vistas previas, actualización inmediata, cero repintados Canvas reales al editar/cancelar, borrador aislado, Atrás sin otro diálogo/historial, error y reintento, reapertura completa, restablecer sin guardar y restablecer/aplicar, selección/tooltip y conservación del día consultado. |
+| `chart-scroll-browser.test.mjs` | **58/58** escenarios correctos. |
+| `chart-geometry-browser.test.mjs`, regresión completa | **No aprobada**: reproduce `activeIndex null !== 42` después del formulario completo, en Android CSS insets. La aserción sigue intacta. Casos posteriores no ejecutados detallados abajo. |
+| `npm run check:staging` | Configuración `fertiliapp-staging` correcta. |
+| `npm run test:staging` | **201/201** correctas. |
+| `git diff --check` | Correcto. |
+
+Las pruebas usan Edge local y servicios sintéticos; no acreditan persistencia real por cuenta ni validación física. Los arneses compilan en memoria, sin build web ni conexiones a Firebase. Capturas revisadas de los ajustes avanzados con curva y fila numérica. IME, Android e insets/Safari son simulaciones sobre Edge; no se ha ejecutado Safari real. Ninguna prueba de navegador quedó bloqueada por falta de motor o permisos; la regresión completa se detiene por su aserción pendiente.
+
+```powershell
+node --test scripts/chart-display.test.mjs
+node scripts/chart-interpretation-browser.test.mjs
+node scripts/chart-scroll-browser.test.mjs
+$env:CHART_DISPLAY='1'
+node scripts/chart-geometry-browser.test.mjs
+$env:CHART_ADVANCED='1'
+node scripts/chart-geometry-browser.test.mjs
+Remove-Item Env:CHART_DISPLAY,Env:CHART_ADVANCED
+node scripts/chart-geometry-browser.test.mjs
+npm run check:staging
+npm run test:staging
+git diff --check
+```
+
+### Incidencias independientes y validación manual pendiente
+
+- **AND-05C:** el usuario confirmó que, tras editar observaciones, abrir formulario completo, cancelar y volver a la gráfica, puede seguir seleccionando días normalmente. Es favorable en su entorno, pero la regresión automática sigue abierta. No se elimina ni relaja su aserción. El fallo automático impide ejecutar después el editor térmico anidado, cambio de escala térmica, orientación real durante edición y scroll vertical final, además de los escenarios posteriores de insets/Safari del script completo.
+- **REG-02, P1 antes de producción:** al transferir un borrador de editor rápido al formulario completo y cancelar, el usuario observa el dato guardado. Persistencia durante la transferencia es solo una hipótesis. Diagnosticar y corregir aparte: transferir sin guardar, Cancelar conserva originales y Guardar persiste una vez. No se toca ese flujo en GRAF-01.
+- **Anclaje inferior:** Personalizar gráfica y Ajustes de interpretación siguen pendientes de cubrir la navegación inferior respetando áreas seguras. No se modifica ahora.
+- **Comprobaciones físicas de fase 2:** en el dispositivo habitual, probar los cuatro presets y deslizar controles por teclado/tacto, revisar miniatura y textos largos, volver y reentrar sin perder el borrador, Cancelar/cerrar sin cambios, Aplicar y reabrir, Restablecer y aplicar. Confirmar Estándar original y cambio exclusivo de texto/días sin variar la curva. Verificar 20/28 originales y días objetivos limitados por legibilidad. Comprobar uniones de fases y foco, interpretación on/off sin saltos, scroll y día consultado, giro/fullscreen/inline, áreas seguras y Atrás/IME. Probar persistencia real tras recarga y cambio de cuenta, fallo real de guardado y reintento, sin usar datos de producción.
+
+La fase 1 aceptada no se sustituye. Fase 2 queda pendiente de esta aceptación física/visual y persistencia real; fase 3 no iniciada.

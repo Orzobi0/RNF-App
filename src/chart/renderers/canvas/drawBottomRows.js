@@ -48,9 +48,10 @@ export const drawBottomRows = ({
 }) => {
   const rows = renderModel?.rows ?? {};
   const personalized = Boolean(rows.personalized);
+  const flexibleText = personalized || rows.customTextLayout;
   const baseRowLineHeight = rows.rowLineHeight ?? bottomRowsResponsiveFontSize(0.95);
   const rowH = rows.rowH ?? Math.max(textRowHeight || 1, Math.floor((rowsZoneHeight || 0) / (isFullScreen ? 10 : 8)));
-  const rowLineHeight = exportMode
+  const rowLineHeight = exportMode || flexibleText
     ? baseRowLineHeight
     : Math.max(
       baseRowLineHeight,
@@ -105,7 +106,7 @@ export const drawBottomRows = ({
     return Math.max(1, Math.ceil(minLabelWidth / dayWidth));
   })();
   const getCachedLines = (cacheKey, text, fallback, baseFontSize, smallFontSize, blockHeight) => {
-    const maxLines = personalized ? Math.max(1, Math.floor((blockHeight - 12) / rowLineHeight)) : 3;
+    const maxLines = flexibleText ? Math.max(1, Math.floor((blockHeight - (personalized ? 12 : 0)) / rowLineHeight)) : 3;
     cacheKey += `-${maxLines}-${rowLineHeight}-${blockHeight}-${personalized}`;
     const existing = textLayoutCache?.get(cacheKey);
     if (existing) return existing;
@@ -117,7 +118,7 @@ export const drawBottomRows = ({
       measureTextWidth,
     });
     const shouldUseSmallFont =
-      !personalized && Boolean(base[2]) && String(base[2]).trim().endsWith('...');
+      !flexibleText && Boolean(base[2]) && String(base[2]).trim().endsWith('...');
     const lines = shouldUseSmallFont
       ? splitTextLinesByWidth(text, {
         maxWidth: availableTextWidth,
@@ -356,17 +357,17 @@ if (strokeColor) {
 
     const sensText = exportMode
       ? (point.mucus_sensation ?? '')
-      : isFullScreen && !personalized
+      : isFullScreen && !flexibleText
         ? limitWords(point.mucusSensation ?? point.mucus_sensation, 2, isFuture ? '' : '-')
         : (point.mucusSensation ?? point.mucus_sensation);
     const aparText = exportMode
       ? (point.mucus_appearance ?? '')
-      : isFullScreen && !personalized
+      : isFullScreen && !flexibleText
         ? limitWords(point.mucusAppearance ?? point.mucus_appearance, 2, isFuture ? '' : '-')
         : (point.mucusAppearance ?? point.mucus_appearance);
     const obsText = exportMode
       ? (point.observations ?? '')
-      : isFullScreen && !personalized
+      : isFullScreen && !flexibleText
         ? limitWords(point.observations, 2, '')
         : point.observations;
     const pointKey = `${point.isoDate || point.id || index}`;

@@ -24,7 +24,21 @@ export function normalizeChartDisplayConfig(value) {
   };
 }
 
-export const isLegacyChartDisplay = config => config.preset === 'standard' && config.thermalMode === 'curve' && config.curveRatio === null && config.textSize === 9 && Object.values(config.rowWeights).every(weight => weight === 1);
+export const isLegacyChartDisplay = config => config.preset === 'standard' && config.thermalMode === 'curve' && config.curveRatio === null && config.textSize === 9 && Object.values(config.rowWeights).every(weight => weight === 1) && Object.entries(CHART_PRESETS.standard.days).every(([key, days]) => config.days[key] === days);
+
+export const isCustomizedChartDisplay = value => {
+  const config = normalizeChartDisplayConfig(value);
+  return JSON.stringify(config) !== JSON.stringify(normalizeChartDisplayConfig(config.preset));
+};
+
+// One horizontal control; retain Standard's original inline/fullscreen offset.
+// Reading old preferences never rewrites either value.
+export function withHorizontalDays(value, days) {
+  const config = normalizeChartDisplayConfig(value);
+  const base = CHART_PRESETS[config.preset].days;
+  return normalizeChartDisplayConfig({ ...config, days: { ...config.days, landscape: days,
+    landscapeInline: Math.min(28, Math.max(6, days + base.landscapeInline - base.landscape)) } });
+}
 
 export function getChartVisibleDays(config, { isFullScreen, orientation, forceLandscape = false, standardInlineDays = 28 }) {
   const value = normalizeChartDisplayConfig(config);
